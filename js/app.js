@@ -25,14 +25,31 @@ window.App = (function () {
     const text = peeks[current]; peekBtn.hidden = !text; if (!text) return;
     peekBtn.innerHTML = "<span></span><span>See results</span>"; peekBtn.firstChild.textContent = text;
   }
-  function peek(page, text) { peeks[page] = text; if (page === current) drawPeek(); }
+  function peek(page, text) { peeks[page] = text; if (page === current) { drawPeek(); announce(text); } }
+
+  /* Screen readers hear the headline result once typing pauses, not the whole results panel each time */
+  const live = document.getElementById("announce"); let said = "", wait;
+  function announce(text) { clearTimeout(wait); if (!text || text === said) return; wait = setTimeout(() => { said = text; live.textContent = "Result: " + text; }, 900); }
+
+  /* Results panels scroll on their own on a wide screen, so they can take keyboard focus */
+  document.querySelectorAll(".results").forEach((r) => { r.removeAttribute("aria-live"); r.tabIndex = 0; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Results"); });
+
+  /* Sub-tabs work with the arrow keys: one Tab stop per row, arrows to move, as screen-reader users expect */
+  function roving() { document.querySelectorAll("[role=tablist]").forEach((l) => l.querySelectorAll("[role=tab]").forEach((t) => (t.tabIndex = t.getAttribute("aria-selected") === "true" ? 0 : -1))); }
+  document.addEventListener("keydown", (e) => {
+    const t = e.target.closest && e.target.closest("[role=tab]"); if (!t) return;
+    const all = Array.from(t.parentNode.querySelectorAll("[role=tab]")), n = all.indexOf(t);
+    const to = { ArrowRight: n + 1, ArrowLeft: n - 1, Home: 0, End: all.length - 1 }[e.key]; if (to === undefined) return;
+    e.preventDefault(); const next = all[(to + all.length) % all.length]; next.click(); next.focus(); roving();
+  });
+  new MutationObserver(roving).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["aria-selected"] }); roving();
   const resultsNow = () => document.querySelector("#page-" + current + " [role=tabpanel]:not([hidden]) .results") || document.querySelector("#page-" + current + " .results");
   peekBtn.addEventListener("click", () => resultsNow().scrollIntoView({ behavior: "smooth", block: "start" }));
   function hideWhenSeen() { if (!peeks[current]) return; peekBtn.hidden = resultsNow().getBoundingClientRect().top < window.innerHeight * 0.75; }
   window.addEventListener("scroll", hideWhenSeen, { passive: true });
 
   function go() {
-    const id = PAGES[location.hash.slice(1)] ? location.hash.slice(1) : "sibo";
+    const h = location.hash.slice(1), id = PAGES[h] ? h : current || "sibo";
     const changed = current !== id; current = id;
     Object.keys(PAGES).forEach((p) => (document.getElementById("page-" + p).hidden = p !== id));
     document.querySelectorAll(".tabs a").forEach((a) => (a.dataset.page === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -41,6 +58,8 @@ window.App = (function () {
     drawPeek();
   }
   window.addEventListener("hashchange", go);
+  /* The skip link moves focus to the page without changing the tab */
+  document.querySelector(".skip").addEventListener("click", (e) => { e.preventDefault(); const c = document.getElementById("content"); c.focus(); c.scrollIntoView(); });
 
   /* Lets the site open without a connection once it has been visited */
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js");

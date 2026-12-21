@@ -65,6 +65,14 @@ Copy the files from inside Claude's new zip into this folder, choosing **Replace
 - The lactose ratios are worked out from pooled sensitivity and specificity in the abstract. The full paper was not opened.
 - It is in the doctor report only, never in the patient report.
 
+## Accessibility (WCAG 2.2 AA)
+
+The site was checked on 21 December 2026 against WCAG 2.2 AA, the UK public sector minimum: automated axe-core checks of every tab, tool and report in light and dark mode, keyboard-only use, reflow at 320 px and 200% zoom, text spacing and contrast. No failures were found on screen.
+- `accessibility.html` is the accessibility statement, linked from the footer. **Fill in the three highlighted items** (who runs the site, a contact email, and the review date) before sharing the site.
+- Built in: a skip link, arrow keys on the sub-tabs, input edges with 3:1 contrast, results announced to screen readers when typing pauses, and focus never hidden behind the top bar or the results bar.
+- Known gap: PDFs saved from some browsers (Safari on iPhone) are not tagged. This is stated in the statement.
+- Not yet done: testing by people who use assistive technology, and an independent audit.
+
 ## Privacy and governance
 
 - Nothing typed about a patient is saved or sent. Only edited thresholds and the report heading are remembered, on that device.

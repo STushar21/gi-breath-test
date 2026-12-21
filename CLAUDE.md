@@ -11,5 +11,6 @@ The owner is a gastroenterology clinician with no coding experience. Explain in 
 - Never store, send or log patient data. No analytics, no outside scripts or fonts.
 - Reports: wording in `js/report-logic.js`, one shared template in `js/report-page.js`. Patient reports never show probabilities, and stay locked until a clinician has reviewed them.
 - Saved settings use the keys `gi-breath-test-thresholds` and `gi-breath-test-report-details`. Both sites share the stushar21.github.io address, so keep these names distinct.
+- Keep WCAG 2.2 AA: label every input, keep input edges on `--field`, 44 px targets, no colour-only meaning. Update the accessibility statement date when you retest.
 - Check phone width (390 px) and dark mode after layout changes.
 - Wording: British English, sentence case, short.

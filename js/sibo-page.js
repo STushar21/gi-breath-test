@@ -94,6 +94,7 @@
       tip.style.left = Math.min(Math.max((ch.X(p.t) / ch.W) * b.width, 60), b.width - 60) + "px";
     });
     svg.addEventListener("pointerleave", hide);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });  /* hover text can be dismissed (WCAG 1.4.13) */
   }
 
   const badge = (v) => `<span class="res ${v.indexOf("POSITIVE") === 0 ? "pos" : v === "BORDERLINE" ? "bord" : "neg"}">${{ POSITIVE: "Positive", "POSITIVE (alt)": "Positive (alternative)", BORDERLINE: "Borderline", negative: "Negative", "not measured": "Not measured", "n/a": "Not applicable" }[v]}</span>`;

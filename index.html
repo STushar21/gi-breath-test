@@ -17,20 +17,25 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <a class="skip" href="#content">Skip to main content</a>
   <header class="top solo">
     <div class="top-in">
-      <h1>GI Breath Test</h1>
+      <h1 class="keep">GI Breath Test</h1>
     </div>
   </header>
 
+  <div id="content" tabindex="-1">
   <main id="page-sibo" class="page" hidden></main>
+  </div>
 
   <footer class="foot">
     <p>For clinicians. Supports interpretation and does not replace clinical judgement or your laboratory's reporting standards. Not a registered medical device. Nothing you enter about a patient is saved or sent anywhere, so it clears when you close or refresh the page.</p>
+    <p><a href="accessibility.html">Accessibility statement</a></p>
   </footer>
 
   <button class="peek" id="peek" type="button" hidden></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="announce" aria-live="polite"></div>
   <noscript>This site needs JavaScript switched on.</noscript>
 
   <script src="js/sibo-logic.js"></script>

@@ -40,5 +40,10 @@ is("post-test: borderline has no figure", pp(si(late)).rows[0].none.includes("bo
 const lc = si([[0, 5, 2, 5], [90, 6, 2, 5], [120, 40, 2, 5]], { substrate: "Lactose", dose: 25 });
 is("post-test: lactose uses own estimate", ppr(pp(lc, { ownPct: 50 })), "carb85"); is("post-test: fructose has none", pp(si([[0, 5], [60, 40]], { substrate: "Fructose", dose: 25 })).usable, false);
 is("post-test: never in the patient report", /probab|%/i.test(R.toText(R.siboPatient(Object.assign({ group: "ibs5" }, exi.i), exi.r, D, { next: "x", outcome: "positive" }), {})), false);
+/* ---- Pre-test and post-test in the doctor report ---- */
+const dr = (x, o) => R.toText(R.siboDoctor(Object.assign({ group: "ibs5", ownPct: null }, x.i, o), x.r, D, { acceptAlt: true }), {});
+is("report: shows before and after", /Chance before the test: 14%/.test(dr(exi)) && /before 14%, after 17% \(11–26%\)/.test(dr(exi)), true);
+is("report: pre-test score included", /Pre-test score: 4 points, intermediate/.test(dr(exi, { preAssess: S.preTest({ malabs: true, bloating: true, ppi: true }, false) })), true);
+is("report: says when no chance chosen", /not calculated/i.test(dr(exi, { group: "" })), true);
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);
 

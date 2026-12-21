@@ -92,19 +92,32 @@
       : lead === "positive" ? "To be confirmed clinically. Lead criterion: BSG/AGIP" + (r.C.agip === "POSITIVE (alt)" ? ", by the alternative cut-off (" + S.agipAltRise + " ppm within " + S.agipAltWindow + " min)." : ".")
       : lead === "borderline" ? "BSG/AGIP: rise first reached between " + S.agipBorder + " and " + S.agipWindow + " min. Use clinical judgement or MDT, and consider a glucose test."
       : "Does not exclude overgrowth. Interpret with symptoms and pre-test probability.";
-    b.push({ type: "headline", text: siboConclusion(r, S, o.acceptAlt), sub: sub });
+    const agree = r.isSibo ? " " + r.nPos + " of " + r.nApp + " applicable hydrogen criteria are positive" + (r.nPos && r.nPos < r.nApp ? ", so they disagree." : ".") : "";
+    b.push({ type: "headline", text: siboConclusion(r, S, o.acceptAlt), sub: sub + agree });
     if (r.invalid) b.push({ type: "alert", title: "Test quality may make this result unreliable", text: ["Consider repeating the test before acting on it. See test quality below."] });
-    if (r.isSibo) b.push({ type: "text", title: "", text: [r.nPos + " of " + r.nApp + " applicable hydrogen criteria are positive." + (r.nPos && r.nPos < r.nApp ? " The criteria disagree, so interpret with symptoms and transit." : "")] });
     const WORD = { POSITIVE: "Positive", "POSITIVE (alt)": "Positive (alternative)", BORDERLINE: "Borderline", negative: "Negative", "not measured": "Not measured" };
-    const pt = L.postTest(i, r, S), post = {}; pt.rows.forEach((x) => (post[x.name] = x.post ? L.pctText(x.post[0]) + " (" + L.pctText(x.post[1]) + " to " + L.pctText(x.post[2]) + ")" : "No figure"));
-    const withPost = pt.pre !== null && pt.usable;
-    b.push({ type: "table", title: "Results by criterion", head: ["Criterion", "Definition", "Result"].concat(withPost ? ["Post-test probability"] : []), rows: L.criteriaRows(r, S).filter((c) => c[2] !== "n/a").map((c) => [c[0], c[1], WORD[c[2]]].concat(withPost ? [post[c[0]]] : [])) });
-    if (withPost) b.push({ type: "small", text: "Probability of " + pt.target + " before the test: " + L.pctText(pt.pre) + (pt.group ? " (" + pt.group.label + ", " + pt.group.source + ")" : " (clinician's estimate)") + ". Post-test figures are calculated from pooled accuracy studies, not published by the guidelines. Don't combine them." + (r.invalid ? " The test quality problem may make them invalid." : "") });
+    /* Pre-test and post-test probability */
+    const pt = L.postTest(i, r, S), pc = L.pctText, n2 = (v) => v.toFixed(2), pa = i.preAssess;
+    const preRows = [["Chance before the test", pt.pre === null ? "Not chosen" : pc(pt.pre) + (pt.group ? ": " + pt.group.label + " (" + pt.group.source + ")" : ": clinician's estimate")]];
+    if (pa) preRows.push(["Pre-test score", pa.level === "red" ? "Alarm feature present: investigate first" : pa.score + " points, " + pa.band.toLowerCase() + " (author-proposed, unvalidated)"]);
+    b.push({ type: "facts", title: "Pre-test and post-test probability of " + pt.target, rows: preRows });
+    const crit = L.criteriaRows(r, S).filter((c) => c[2] !== "n/a"), byName = {}; pt.rows.forEach((x) => (byName[x.name] = x));
+    const withPost = pt.usable && pt.pre !== null;
+    if (!pt.usable) b.push({ type: "small", text: "A post-test probability can't be worked out for this test, because no reliable accuracy figure was found." });
+    else if (pt.pre === null) b.push({ type: "small", text: "Post-test probability not calculated. Choose a patient group or your own estimate under \"Chance before the test\" on the form." });
+    b.push({ type: "table", title: withPost ? "Results and post-test probability" : "Results by criterion", head: ["Criterion", "Definition", "Result"].concat(withPost ? ["Likelihood ratio", "After"] : []),
+      line: (a) => a[0] + ": " + a[2] + " (" + a[1] + ")" + (a[4] ? (a[4] === "No figure" ? ". No post-test figure" : ". Likelihood ratio " + a[3] + ". Probability before " + pc(pt.pre) + ", after " + a[4]) : ""),
+      rows: crit.map(function (c) {
+        const x = byName[c[0]], row = [c[0], c[1], WORD[c[2]]];
+        if (withPost) row.push(x && x.lr ? n2(x.lr[0]) + " (" + n2(x.lr[1]) + "–" + n2(x.lr[2]) + ")" : "None", x && x.post ? pc(x.post[0]) + " (" + pc(x.post[1]).replace("%", "") + "–" + pc(x.post[2]) + ")" : "No figure");
+        return row;
+      }) });
+    if (withPost) b.push({ type: "small", text: "Before the test: " + pc(pt.pre) + " for every row. Each applies pooled accuracy figures (" + (i.substrate === "Lactose" ? "Marton 2012 [V]" : "Losurdo 2020") + ") to that result, with the 95% range. Guidelines don't publish these. Don't combine the rows: they read the same breath samples." + (pt.anyUnclear ? " Where the likelihood ratio range includes 1, the result may not change the probability at all." : "") + (r.invalid ? " The test quality problem may make these figures invalid." : "") });
     b.push({ type: "chart" });
     b.push({ type: "facts", pairs: true, title: "Test details", rows: [
       ["Substrate", i.substrate + (i.dose === null ? ", dose not recorded" : " " + i.dose + " g")],
       ["Analyser", L.ANALYSERS[i.analyser]],
-      ["CO2 correction", !i.correct ? "Not applied" : i.rows.some((x) => x.co2 !== null) ? "Applied where CO2 was recorded" : "None, no CO2 recorded"],
+      ["CO2 correction", !i.correct ? "Not applied" : i.rows.some((x) => x.co2 !== null) ? "Applied" : "None, no CO2 recorded"],
       ["Baseline", "H2 " + n1(r.d.baseH2) + " ppm, CH4 " + (r.d.baseCH4 === null ? "not recorded" : n1(r.d.baseCH4) + " ppm")],
       ["Peak hydrogen rise", n1(r.d.peak) + " ppm"],
       ["Maximum methane", r.d.maxCH4 && r.C.ch4 !== "not measured" ? n1(r.d.maxCH4) + " ppm" : "Not recorded"],
@@ -118,7 +131,7 @@
     const step = r.invalid ? invalidStep : lead === "borderline" ? "Clinical judgement or MDT. Consider a glucose test or longer sampling before treating." : row ? row[6] : "";
     if (step) b.push({ type: "text", title: "Suggested next step", text: [step.replace(/([^.])$/, "$1.") + " This suggestion is author-proposed and unvalidated."] });
     if (o.next) b.push({ type: "next", title: "Clinician's plan", text: o.next });
-    b.push({ type: "small", text: "Positive means the trace meets that criterion, not that the patient has SIBO. No validated gold standard exists. [V] means verify against the primary source." });
+    b.push({ type: "small", text: "Positive means the trace meets that criterion, not that the patient has SIBO. [V] means verify against the primary source." });
     return { title: "Breath test report", audience: "doctor", dateLabel: "Date of test", blocks: b };
   }
 
@@ -141,7 +154,7 @@
       if (b.type === "list") b.items.forEach((t, n) => L.push((b.numbered ? n + 1 + ". " : "- ") + t));
       if (b.type === "alerts") b.items.forEach((a) => L.push("- " + a[0] + ". " + a[1]));
       if (b.type === "facts") b.rows.forEach((a) => L.push(a[0] + ": " + a[1]));
-      if (b.type === "table") b.rows.forEach((a) => L.push("- " + a[0] + ": " + (rep.title === "Breath test report" ? a[2] + " (" + a[1] + ")" + (a[3] ? ". Post-test probability " + a[3] : "") : a[1] + ". " + a[2])));
+      if (b.type === "table") b.rows.forEach((a) => L.push("- " + (b.line ? b.line(a) : a[0] + ": " + a[1] + ". " + a[2])));
     });
     return L.join("\n");
   }

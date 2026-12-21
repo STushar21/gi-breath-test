@@ -41,7 +41,9 @@ Copy the files from inside Claude's new zip into this folder, choosing **Replace
 
 ## Reports
 
-- BSG/AGIP decides the patient's result. The doctor report shows every criterion, and the post-test probability if a starting chance was chosen.
+- BSG/AGIP decides the patient's result.
+- The doctor report shows the chance before the test, the "Before testing" score if anything was ticked there, and the post-test probability for each criterion. If no chance before the test was chosen, it says so instead.
+- The patient report never shows probabilities.
 - Patient results are positive, raised methane, negative, unclear or needs repeating. The clinician can change the suggestion.
 - A rise of 10 ppm within 60 minutes counts as positive unless you untick it under **Local policy**.
 - A patient report can't be printed until a clinician adds what happens next and ticks the review box.

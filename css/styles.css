@@ -267,7 +267,7 @@ body.reporting { overflow: hidden; }
 .sheet ul, .sheet ol { margin: 0; padding-left: 20px; } .sheet li + li { margin-top: 3px; }
 .sheet dl { margin: 0; display: grid; grid-template-columns: 148px 1fr; gap: 2px 14px; } .sheet dt { font-weight: 600; } .sheet dd { margin: 0; }
 .sheet table { width: 100%; border-collapse: collapse; } .sheet th, .sheet td { text-align: left; vertical-align: top; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
-.sheet thead th { color: var(--soft); font-size: .9em; } .sheet tbody th, .sheet td:nth-child(2):last-child { font-weight: 600; }
+.sheet thead th { color: var(--soft); font-size: .9em; } .sheet tr > :nth-child(4), .sheet tr > :nth-child(5) { white-space: nowrap; } .sheet tbody th, .sheet td:nth-child(2):last-child { font-weight: 600; }
 .sheet .chart { margin: 0; } .sheet .legend { font-size: .9em; }
 .sheet .r-small, .sheet footer p { color: var(--soft); font-size: .875em; } .sheet .r-small { margin-top: 12px; }
 .sheet footer { margin-top: 18px; break-inside: avoid; } .sheet footer .lines { margin-bottom: 10px; }
@@ -286,9 +286,9 @@ body.reporting { overflow: hidden; }
   .r-cols { display: block; max-width: none; }
   .sheet { max-width: none; padding: 0; font-size: 10pt; line-height: 1.35; } .sheet.patient { font-size: 12pt; line-height: 1.45; }
   .sheet .lines { grid-template-columns: 1fr 1fr; }
-  .sheet .r-chart .chart svg { max-height: 118px; }
-  .sheet.doctor section { margin-top: 9px; } .sheet.doctor .lines { margin: 10px 0 12px; } .sheet.doctor th, .sheet.doctor td { padding-block: 2.5px; }
+  .sheet .r-chart .chart svg { max-height: 88px; }
+  .sheet.doctor section { margin-top: 7px; } .sheet.doctor .lines { margin: 10px 0 12px; } .sheet.doctor th, .sheet.doctor td { padding-block: 2.5px; }
   .sheet dl.pairs { grid-template-columns: max-content 1fr max-content 1.2fr; } .sheet dl.pairs dt:last-of-type { grid-column: 1; } .sheet dl.pairs dd:last-child { grid-column: 2 / -1; }
   .sheet.doctor td:nth-child(4) { white-space: nowrap; }
-  .sheet.doctor { font-size: 9.5pt; line-height: 1.3; } .sheet.doctor footer { margin-top: 8px; } .sheet.doctor .r-small { margin-top: 8px; }
+  .sheet.doctor { font-size: 9.5pt; line-height: 1.3; } .sheet.doctor footer { margin-top: 4px; } .sheet.doctor footer .lines { margin: 4px 0 6px; } .sheet.doctor .r-small { margin-top: 8px; }
 }

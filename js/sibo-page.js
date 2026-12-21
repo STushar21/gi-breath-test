@@ -135,6 +135,11 @@
   }
   const peek = (t) => window.App && App.peek("sibo", view === "test" ? t : "");
 
+  /* The "Before testing" score, if anything there was ticked */
+  function preAssess() {
+    const f = $("s-pre").elements, a = {}; L.PRETEST.forEach((p) => (a[p.id] = f[p.id].checked));
+    return Object.keys(a).some((k) => a[k]) || f.alarm.checked ? L.preTest(a, f.alarm.checked) : null;
+  }
   function renderPre() {
     const f = $("s-pre").elements, a = {}; L.PRETEST.forEach((p) => (a[p.id] = f[p.id].checked));
     const r = L.preTest(a, f.alarm.checked);
@@ -182,7 +187,7 @@
   });
   $("s-example").addEventListener("click", function () { form.reset(); const x = L.EXAMPLE; form.elements.substrate.value = x.substrate; form.elements.dose.value = x.dose; form.elements.analyser.value = x.analyser; setRows(x.rows); render(); App.toast("Example loaded. Not a real patient."); });
   $("s-reset").addEventListener("click", () => { blank(); render(); window.scrollTo(0, 0); });
-  $("s-copy").addEventListener("click", () => last && ReportPage.open("sibo", { i: last.i, r: last.r, S: Object.assign({}, S) }));
+  $("s-copy").addEventListener("click", () => last && ReportPage.open("sibo", { i: Object.assign({}, last.i, { preAssess: preAssess() }), r: last.r, S: Object.assign({}, S) }));
   $("s-pre").addEventListener("input", renderPre);
   $("s-set").addEventListener("input", function (e) {
     const v = Number(e.target.value); if (e.target.value === "" || isNaN(v) || v < 0) return;

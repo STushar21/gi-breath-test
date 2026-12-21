@@ -1,0 +1,44 @@
+/* Safety checks. In the VS Code terminal run:  node tests/run-tests.js  (needs Node.js, optional) */
+const S = require("../js/sibo-logic.js");
+let pass = 0, fail = 0;
+const is = (name, got, want) => { if (got === want) pass++; else { fail++; console.log("FAILED: " + name + "\n   expected " + want + "\n   got      " + got); } };
+const okPrep = {}; S.PREP.forEach((p) => (okPrep[p.id] = true));
+const D = S.defaults(), rows = (a) => a.map((r) => ({ t: r[0], h2: r[1], ch4: r[2] === undefined ? null : r[2], co2: r[3] === undefined ? null : r[3], sym: r[4] === undefined ? null : r[4] }));
+const sibo = (a, o) => S.evaluate(Object.assign({ substrate: "Lactulose", dose: 10, analyser: "bench", correct: true, prep: okPrep, rows: rows(a) }, o), D);
+const ex = sibo(S.EXAMPLE.rows);
+is("example pattern", ex.pattern, "Hydrogen-predominant SIBO pattern (NAC)"); is("example count", ex.nPos + "/" + ex.nApp, "4/5"); is("example AGIP", ex.C.agip, "POSITIVE (alt)"); is("example peak", ex.d.peak.toFixed(2), "53.85"); is("example first 20 ppm", ex.d.firstNac, 90);
+is("borderline", sibo([[0, 5, 2], [30, 6, 2], [60, 10, 2], [90, 26, 2], [120, 30, 2]]).C.agip, "BORDERLINE");
+is("exactly 20 counts", sibo([[0, 5, 2], [60, 25, 2], [120, 25, 2]]).C.nac, "POSITIVE");
+is("no methane entered is not negative", sibo([[0, 5], [60, 6], [120, 6]]).C.ch4, "not measured");
+is("glucose AGIP-only is equivocal", sibo([[0, 5, 2], [60, 16, 2], [120, 16, 2]], { substrate: "Glucose", dose: 75 }).pattern, "Equivocal: positive only by a non-NAC criterion");
+is("lactose late rise has no colonic flag", sibo([[0, 5, 2], [90, 6, 2], [120, 40, 2]], { substrate: "Lactose", dose: 25 }).flags[4].level, "ok");
+is("no baseline blocked", sibo([[15, 5, 2], [30, 6, 2]]).ready, false);
+is("pre-test high", S.preTest({ motility: true, bloating: true, ppi: true, mimics: true }, false).band, "High");
+is("pre-test alarm", S.preTest({ motility: true }, true).band, "Investigate first");
+
+/* ---- Reports ---- */
+global.SiboReference = undefined;
+const R = require("../js/report-logic.js");
+const si = (a, o) => { const i = Object.assign({ substrate: "Lactulose", dose: 10, analyser: "bench", correct: true, prep: okPrep, rows: rows(a) }, o); return { i, r: S.evaluate(i, D) }; };
+const out = (x, alt) => R.siboOutcome(x.r, D, alt !== false);
+const exi = si(S.EXAMPLE.rows), late = [[0, 5, 2, 5], [15, 6, 2, 5], [60, 10, 2, 5], [90, 26, 2, 5], [120, 30, 2, 5]];
+is("report: example is positive", out(exi), "positive"); is("report: example unclear if alternative not accepted", out(exi, false), "unclear");
+is("report: borderline is unclear", out(si(late)), "unclear");
+is("report: poor prep needs repeating", out(si(S.EXAMPLE.rows, { prep: Object.assign({}, okPrep, { diet: false }) })), "repeat");
+is("report: methane only", out(si([[0, 5, 2, 5], [15, 6, 9, 5], [60, 8, 14, 5], [120, 12, 15, 5]])), "methane");
+is("report: plain negative", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [60, 8, 2, 5], [120, 12, 2, 5]])), "negative");
+is("report: short negative needs repeating", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [60, 11, 2, 5]])), "repeat");
+is("report: flat trace is unclear", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [120, 6, 2, 5]])), "unclear");
+/* ---- Post-test probability ---- */
+is("post-test: published example, positive", S.bayes(28, 2.45).toFixed(1), "48.8"); is("post-test: published example, negative", S.bayes(28, 0.6).toFixed(1), "18.9");
+const pp = (x, o) => { const i = Object.assign({ group: "ibs5", ownPct: null, surgery: false }, x.i, o); return S.postTest(i, x.r, D); }, ppr = (p) => p.rows.map((x) => x.key + (x.post ? Math.round(x.post[0]) : "-")).join(" ");
+is("post-test: lactulose example", ppr(pp(exi)), "agip17 nac17 ch4- led17 eu11 local17");
+const gl = si([[0, 5, 2, 5], [15, 8, 2, 5], [60, 27, 2, 5], [90, 30, 2, 5], [120, 30, 2, 5]], { substrate: "Glucose", dose: 75 });
+is("post-test: glucose positive", ppr(pp(gl)), "agip24 nac24 ch4- eu34 local24"); is("post-test: glucose after bypass", ppr(pp(gl, { group: "rygb" })), "agip90 nac90 ch4- eu90 local90");
+is("post-test: no group, no number", pp(exi, { group: "" }).pre, null); is("post-test: own estimate must be 1 to 99", pp(exi, { group: "own", ownPct: 100 }).pre, null);
+is("post-test: borderline has no figure", pp(si(late)).rows[0].none.includes("borderline"), true);
+const lc = si([[0, 5, 2, 5], [90, 6, 2, 5], [120, 40, 2, 5]], { substrate: "Lactose", dose: 25 });
+is("post-test: lactose uses own estimate", ppr(pp(lc, { ownPct: 50 })), "carb85"); is("post-test: fructose has none", pp(si([[0, 5], [60, 40]], { substrate: "Fructose", dose: 25 })).usable, false);
+is("post-test: never in the patient report", /probab|%/i.test(R.toText(R.siboPatient(Object.assign({ group: "ibs5" }, exi.i), exi.r, D, { next: "x", outcome: "positive" }), {})), false);
+console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);
+

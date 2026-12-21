@@ -1,0 +1,71 @@
+# GI Breath Test: setup guide
+
+The SIBO breath test calculator, as its own website. It was split from GI Calculators, which keeps the polyp and endoscopy 75+ calculators.
+
+## 1. Put it on GitHub (once)
+
+1. Move the `gi-breath-test` folder into your home folder (`tushar`), next to `gi-calculators`. Keep it out of iCloud, Desktop, Documents and Downloads.
+2. In VS Code, choose **File > Open Folder** and pick `gi-breath-test`.
+3. Click **Source Control** on the left, then **Publish to GitHub**. Name it `gi-breath-test` and choose **public repository**.
+4. On github.com, open the new repository, go to **Settings > Pages**, choose **main** and **/ (root)**, and click **Save**.
+
+The address will be `https://stushar21.github.io/gi-breath-test/`.
+
+## 2. Add it to your iPhone and Mac
+
+- **iPhone:** open the address in Safari, tap **Share**, then **Add to Home Screen**. It appears as **Breath Test**.
+- **MacBook:** open it in Safari, then **File > Add to Dock**.
+
+## 3. Make changes later
+
+Copy the files from inside Claude's new zip into this folder, choosing **Replace**. Then, in the VS Code terminal, run these one at a time:
+
+    git add -A
+    git commit -m "What I changed"
+    git push
+
+## What each file does
+
+| File | Purpose |
+|---|---|
+| `index.html` | The page frame |
+| `css/styles.css` | Colours and layout |
+| `js/sibo-logic.js` | Criteria, thresholds, pitfall flags and post-test probability |
+| `js/sibo-page.js` | Form, chart and results |
+| `js/sibo-reference.js` | Reference tables from the workbook |
+| `js/report-logic.js` | Report wording |
+| `js/report-page.js` | Report window and template |
+| `js/app.js` | Copying and the phone results bar |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Home screen icon and offline use |
+| `tests/run-tests.js` | Checks of the rules (`node tests/run-tests.js`) |
+
+## Reports
+
+- BSG/AGIP decides the patient's result. The doctor report shows every criterion, and the post-test probability if a starting chance was chosen.
+- Patient results are positive, raised methane, negative, unclear or needs repeating. The clinician can change the suggestion.
+- A rise of 10 ppm within 60 minutes counts as positive unless you untick it under **Local policy**.
+- A patient report can't be printed until a clinician adds what happens next and ticks the review box.
+
+## Clinical points to review
+
+**SIBO: four deliberate differences from the workbook**
+
+1. Methane-capable analyser but no methane entered: shows "not measured". The workbook says negative.
+2. No baseline symptom score: shows "not recorded". The workbook treats it as zero.
+3. A glucose test positive only on the BSG/AGIP alternative criterion: shows "equivocal". The workbook says negative by all criteria.
+4. The "late-only rise, likely colonic" flag is off for lactose and fructose, where a late rise is expected.
+
+**SIBO: post-test probability**
+
+- No guideline checked (North American Consensus, European 2022) publishes post-test probabilities. The site applies published likelihood ratios to each guideline's criterion. The figures are `ACCURACY` and `GROUPS` in `js/sibo-logic.js`.
+- Lactulose studies pooled mixed criteria, so every lactulose row uses the same ratio.
+- No figure is given for methane, fructose or a BSG/AGIP borderline result, because no reliable accuracy figure was found. For methane, one study of 80 people (Ghoshal 2014) found it did not pick out culture-proven SIBO, and IMO has no reference test apart from the breath test itself.
+- The lactose ratios are worked out from pooled sensitivity and specificity in the abstract. The full paper was not opened.
+- It is in the doctor report only, never in the patient report.
+
+## Privacy and governance
+
+- Nothing typed about a patient is saved or sent. Only edited thresholds and the report heading are remembered, on that device.
+- Do not add names or NHS numbers, and do not add patient storage without your Trust's information governance team.
+- Software that gives patient-specific recommendations can count as a medical device in the UK, whatever its disclaimer says. Ask your Trust's digital or clinical safety team before colleagues use it for patient care.
+

@@ -31,19 +31,21 @@ is("report: short negative needs repeating", out(si([[0, 5, 2, 5], [15, 6, 2, 5]
 is("report: flat trace is unclear", out(si([[0, 5, 2, 5], [15, 6, 2, 5], [120, 6, 2, 5]])), "unclear");
 /* ---- Post-test probability ---- */
 is("post-test: published example, positive", S.bayes(28, 2.45).toFixed(1), "48.8"); is("post-test: published example, negative", S.bayes(28, 0.6).toFixed(1), "18.9");
-const pp = (x, o) => { const i = Object.assign({ group: "ibs5", ownPct: null, surgery: false }, x.i, o); return S.postTest(i, x.r, D); }, ppr = (p) => p.rows.map((x) => x.key + (x.post ? Math.round(x.post[0]) : "-")).join(" ");
-is("post-test: lactulose example", ppr(pp(exi)), "agip17 nac17 ch4- led17 eu11 local17");
+const LOW = S.preTest({ ppi: true }, false), MID = S.preTest({ malabs: true, bloating: true }, false), HIGH = S.preTest({ motility: true, resection: true, ppi: true }, false);
+const pp = (x, o) => { const i = Object.assign({ pa: LOW, pre: {}, ownPct: null }, x.i, o); return S.postTest(i, x.r, D); }, ppr = (p) => p.rows.map((x) => x.key + (x.post ? Math.round(x.post[0]) : "-")).join(" ");
+is("post-test: lactulose example", ppr(pp(exi)), "agip15 nac15 ch4- led15 eu10 local15");
 const gl = si([[0, 5, 2, 5], [15, 8, 2, 5], [60, 27, 2, 5], [90, 30, 2, 5], [120, 30, 2, 5]], { substrate: "Glucose", dose: 75 });
-is("post-test: glucose positive", ppr(pp(gl)), "agip24 nac24 ch4- eu34 local24"); is("post-test: glucose after bypass", ppr(pp(gl, { group: "rygb" })), "agip90 nac90 ch4- eu90 local90");
-is("post-test: no group, no number", pp(exi, { group: "" }).pre, null); is("post-test: own estimate must be 1 to 99", pp(exi, { group: "own", ownPct: 100 }).pre, null);
+is("post-test: glucose positive", ppr(pp(gl)), "agip21 nac21 ch4- eu30 local21"); is("post-test: glucose after resection, high score", ppr(pp(gl, { pa: HIGH, pre: { resection: true } })), "agip73 nac73 ch4- eu73 local73");
+is("post-test: nothing ticked, no number", pp(exi, { pa: null }).pre, null); is("post-test: alarm gives no number", pp(exi, { pa: S.preTest({ ppi: true }, true) }).pre, null);
+is("post-test: bands use the thresholds", [LOW, MID, HIGH].map((x) => pp(exi, { pa: x }).pre).join(" "), "12 25 45");
 is("post-test: borderline has no figure", pp(si(late)).rows[0].none.includes("borderline"), true);
 const lc = si([[0, 5, 2, 5], [90, 6, 2, 5], [120, 40, 2, 5]], { substrate: "Lactose", dose: 25 });
-is("post-test: lactose uses own estimate", ppr(pp(lc, { ownPct: 50 })), "carb85"); is("post-test: fructose has none", pp(si([[0, 5], [60, 40]], { substrate: "Fructose", dose: 25 })).usable, false);
-is("post-test: never in the patient report", /probab|%/i.test(R.toText(R.siboPatient(Object.assign({ group: "ibs5" }, exi.i), exi.r, D, { next: "x", outcome: "positive" }), {})), false);
+is("post-test: lactose estimate must be 1 to 99", pp(lc, { ownPct: 100 }).pre, null); is("post-test: lactose uses own estimate", ppr(pp(lc, { ownPct: 50 })), "carb85"); is("post-test: fructose has none", pp(si([[0, 5], [60, 40]], { substrate: "Fructose", dose: 25 })).usable, false);
+is("post-test: never in the patient report", /probab|%/i.test(R.toText(R.siboPatient(Object.assign({ pa: LOW }, exi.i), exi.r, D, { next: "x", outcome: "positive" }), {})), false);
 /* ---- Pre-test and post-test in the doctor report ---- */
-const dr = (x, o) => R.toText(R.siboDoctor(Object.assign({ group: "ibs5", ownPct: null }, x.i, o), x.r, D, { acceptAlt: true }), {});
-is("report: shows before and after", /Chance before the test: 14%/.test(dr(exi)) && /before 14%, after 17% \(11–26%\)/.test(dr(exi)), true);
-is("report: pre-test score included", /Pre-test score: 4 points, intermediate/.test(dr(exi, { preAssess: S.preTest({ malabs: true, bloating: true, ppi: true }, false) })), true);
-is("report: says when no chance chosen", /not calculated/i.test(dr(exi, { group: "" })), true);
+const dr = (x, o) => R.toText(R.siboDoctor(Object.assign({ pa: LOW, pre: {}, ownPct: null }, x.i, o), x.r, D, { acceptAlt: true }), {});
+is("report: shows before and after", /Chance before the test: About 12%, from the low score band/.test(dr(exi)) && /before 12%, after 15% \(10–23%\)/.test(dr(exi)), true);
+is("report: pre-test score included", /Pre-test score: 4 points, intermediate/.test(dr(exi, { pa: S.preTest({ malabs: true, bloating: true, ppi: true }, false) })), true);
+is("report: says when no chance chosen", /not calculated/i.test(dr(exi, { pa: null })), true);
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);
 

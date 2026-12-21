@@ -30,6 +30,9 @@
     { id: "agipBorder", label: "BSG/AGIP borderline window start", value: 60, unit: "min", source: "AGIP 2019: 60 to 90 min is borderline" },
     { id: "agipAltRise", label: "BSG/AGIP alternative rise", value: 10, unit: "ppm above baseline", source: "AGIP 2019: used by some centres" },
     { id: "agipAltWindow", label: "BSG/AGIP alternative window", value: 60, unit: "min", source: "AGIP 2019: some centres" },
+    { id: "preLow", label: "Chance of SIBO for a low pre-test score", value: 12, unit: "%", source: "Author-proposed. Near IBS by culture, 14% (Shah 2020)" },
+    { id: "preMid", label: "Chance of SIBO for an intermediate pre-test score", value: 25, unit: "%", source: "Author-proposed. Near Crohn's, coeliac and functional dyspepsia, 18 to 25% (Tansel 2023)" },
+    { id: "preHigh", label: "Chance of SIBO for a high pre-test score", value: 45, unit: "%", source: "Author-proposed. Near scleroderma, liver disease, pancreatitis and Parkinson's, 34 to 46% (Tansel 2023)" },
     { id: "agipBase", label: "BSG/AGIP baseline limit", value: 10, unit: "ppm, hydrogen or methane", source: "AGIP 2019" },
     { id: "agipCh4", label: "BSG/AGIP methane threshold", value: 10, unit: "ppm, absolute", source: "AGIP 2019" }
   ];
@@ -227,11 +230,14 @@
   ];
   const bayes = (pct, lr) => { const o = (pct / 100 / (1 - pct / 100)) * lr; return (100 * o) / (1 + o); };
 
-  /* i.group is a GROUPS id or "own"; i.ownPct is the clinician's own estimate */
+  /* The chance before the test comes from the pre-test score (i.pa, from preTest) for SIBO.
+     Each band stands for one figure, set on the Thresholds tab. Lactose uses the clinician's own estimate (i.ownPct),
+     because the score is for SIBO. */
+  function preFromScore(pa, S) { return !pa || pa.level === "red" ? null : S[{ low: "preLow", mid: "preMid", high: "preHigh" }[pa.level]]; }
   function postTest(i, r, S) {
-    const own = i.group === "own" || i.substrate === "Lactose", g = own ? null : GROUPS.find((x) => x.id === i.group);
-    const pre = own ? (has(i.ownPct) && i.ownPct >= 1 && i.ownPct <= 99 ? i.ownPct : null) : g ? g.pct : null;
-    const glucose = i.substrate === "Glucose", surgery = !!(g && g.surgery) || (own && i.surgery);
+    const lactose = i.substrate === "Lactose";
+    const pre = lactose ? (has(i.ownPct) && i.ownPct >= 1 && i.ownPct <= 99 ? i.ownPct : null) : preFromScore(i.pa, S);
+    const glucose = i.substrate === "Glucose", surgery = !lactose && !!(i.pre && i.pre.resection);
     const setFor = (rise) => (!glucose ? "lactulose" : surgery ? "glucoseSurgery" : rise >= 20 ? "glucose20" : "glucoseLow");
     const why = { borderline: "No accuracy figure was found for a borderline result.", ch4: "Methane points to IMO, which has no separate reference test, so no reliable figure exists.", nm: "Methane was not measured.", fructose: "No accepted reference test for fructose malabsorption was found." };
     const specs = {
@@ -252,7 +258,7 @@
       }
       rows.push(row);
     });
-    return { pre: pre, rows: rows, target: r.isSibo ? "SIBO" : i.substrate.toLowerCase() + " malabsorption", group: g, anyUnclear: rows.some((x) => x.unclear), usable: rows.some((x) => x.lr) };
+    return { pre: pre, rows: rows, target: r.isSibo ? "SIBO" : i.substrate.toLowerCase() + " malabsorption", pa: lactose ? null : i.pa || null, alarm: !lactose && !!(i.pa && i.pa.level === "red"), anyUnclear: rows.some((x) => x.unclear), usable: rows.some((x) => x.lr) };
   }
   const pctText = (v) => (v < 1 ? "under 1%" : v > 99 ? "over 99%" : Math.round(v) + "%");
 
@@ -293,6 +299,6 @@
     return L.join("\n");
   }
 
-  const api = { SETTINGS, defaults, PREP, ANALYSERS, EXAMPLE, PRETEST, evaluate, criteriaRows, preTest, summary, ACCURACY, GROUPS, bayes, postTest, pctText };
+  const api = { SETTINGS, defaults, PREP, ANALYSERS, EXAMPLE, PRETEST, evaluate, criteriaRows, preTest, preFromScore, summary, ACCURACY, GROUPS, bayes, postTest, pctText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SiboLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

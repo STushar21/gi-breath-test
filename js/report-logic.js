@@ -97,14 +97,15 @@
     if (r.invalid) b.push({ type: "alert", title: "Test quality may make this result unreliable", text: ["Consider repeating the test before acting on it. See test quality below."] });
     const WORD = { POSITIVE: "Positive", "POSITIVE (alt)": "Positive (alternative)", BORDERLINE: "Borderline", negative: "Negative", "not measured": "Not measured" };
     /* Pre-test and post-test probability */
-    const pt = L.postTest(i, r, S), pc = L.pctText, n2 = (v) => v.toFixed(2), pa = i.preAssess;
-    const preRows = [["Chance before the test", pt.pre === null ? "Not chosen" : pc(pt.pre) + (pt.group ? ": " + pt.group.label + " (" + pt.group.source + ")" : ": clinician's estimate")]];
-    if (pa) preRows.push(["Pre-test score", pa.level === "red" ? "Alarm feature present: investigate first" : pa.score + " points, " + pa.band.toLowerCase() + " (author-proposed, unvalidated)"]);
+    const pt = L.postTest(i, r, S), pc = L.pctText, n2 = (v) => v.toFixed(2), pa = i.substrate === "Lactose" ? null : i.pa;
+    const preRows = [];
+    if (i.substrate !== "Lactose") preRows.push(["Pre-test score", !pa ? "Not scored" : pa.level === "red" ? "Alarm feature present: investigate first" : pa.score + " points, " + pa.band.toLowerCase() + " (author-proposed, unvalidated)"]);
+    preRows.push(["Chance before the test", pt.pre === null ? "Not available" : "About " + pc(pt.pre) + (i.substrate === "Lactose" ? ", clinician's estimate" : ", from the " + pa.band.toLowerCase() + " score band")]);
     b.push({ type: "facts", title: "Pre-test and post-test probability of " + pt.target, rows: preRows });
     const crit = L.criteriaRows(r, S).filter((c) => c[2] !== "n/a"), byName = {}; pt.rows.forEach((x) => (byName[x.name] = x));
     const withPost = pt.usable && pt.pre !== null;
     if (!pt.usable) b.push({ type: "small", text: "A post-test probability can't be worked out for this test, because no reliable accuracy figure was found." });
-    else if (pt.pre === null) b.push({ type: "small", text: "Post-test probability not calculated. Choose a patient group or your own estimate under \"Chance before the test\" on the form." });
+    else if (pt.pre === null) b.push({ type: "small", text: pt.alarm ? "Post-test probability not calculated, because an alarm feature needs investigating first." : "Post-test probability not calculated. " + (i.substrate === "Lactose" ? "Enter an estimate under \"Before the test\" on the form." : "Tick the pre-test features under \"Before the test\" on the form.") });
     b.push({ type: "table", title: withPost ? "Results and post-test probability" : "Results by criterion", head: ["Criterion", "Definition", "Result"].concat(withPost ? ["Likelihood ratio", "After"] : []),
       line: (a) => a[0] + ": " + a[2] + " (" + a[1] + ")" + (a[4] ? (a[4] === "No figure" ? ". No post-test figure" : ". Likelihood ratio " + a[3] + ". Probability before " + pc(pt.pre) + ", after " + a[4]) : ""),
       rows: crit.map(function (c) {

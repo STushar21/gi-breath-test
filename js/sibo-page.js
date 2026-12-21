@@ -13,7 +13,7 @@
   const opt = (v, t) => `<option value="${v}">${t}</option>`;
   const tick = (attr, label, hint, on, pts) => `<label class="tick"><input type="checkbox" ${attr}${on ? " checked" : ""}><span>${label}${hint ? `<small>${hint}</small>` : ""}</span>${pts ? `<span class="pts">+${pts}</span>` : ""}</label>`;
   const fill = (t) => t.replace(/\{(\w+)\}/g, (m, k) => S[k]);
-  const VIEWS = [["test", "Interpret a test"], ["pre", "Before testing"], ["table", "Interpretation table"], ["ref", "Guidelines and kits"], ["set", "Thresholds"]];
+  const VIEWS = [["test", "Interpret a test"], ["table", "Interpretation table"], ["ref", "Guidelines and kits"], ["set", "Thresholds"]];
 
   page.innerHTML = `
   <div class="subtabs" role="tablist" aria-label="SIBO tools">${VIEWS.map(([id, t], i) => `<button type="button" role="tab" id="t-${id}" aria-controls="v-${id}" data-view="${id}" aria-selected="${!i}">${t}</button>`).join("")}</div>
@@ -26,19 +26,17 @@
         <label class="field" style="margin-top:12px"><span>Analyser or kit</span><select name="analyser">${Object.keys(L.ANALYSERS).map((k) => opt(k, L.ANALYSERS[k].replace("H2", "hydrogen").replace("CH4", "methane"))).join("")}</select></label>
         ${tick('name="correct"', "Correct hydrogen for CO2", "Applied to rows where you enter CO2 %. Untick if the laboratory has already corrected it.", true)}
         <p class="hint" id="s-au" hidden>Enter ppm, not a 0 to 10 device score. Guideline cut-offs do not apply to scores.</p></section>
-      <section class="sec" id="s-prob"><h3>Chance before the test</h3><p class="hint" id="s-prob-hint"></p>
-        <label class="field" id="s-group"><span>Patient group, from published prevalence</span><select name="group">${opt("", "Choose to get a post-test probability")}${L.GROUPS.map((g) => opt(g.id, `${g.label}: ${Math.round(g.pct)}%`)).join("")}${opt("own", "My own estimate")}</select></label>
-        <div id="s-own" hidden><label class="field" style="margin-top:12px"><span>Your estimate, 1 to 99%</span><input type="number" name="ownPct" inputmode="decimal" min="1" max="99" step="any"></label><div id="s-surg">${tick('name="surgery"', "Previous abdominal surgery", "Uses the accuracy figures for glucose tests after surgery.", false)}</div></div></section>
+      <section class="sec" id="s-prob"><h3>Before the test</h3><p class="hint" id="s-prob-hint"></p>
+        <div id="s-score">${L.PRETEST.map((p) => tick(`name="pre_${p.id}"`, p.label, p.hint, false, p.points)).join("")}
+        ${tick('name="pre_alarm"', "An alarm feature is present", "Weight loss, bleeding, iron-deficiency anaemia, or a positive FIT. This overrides the score.", false)}
+        <div class="prescore" id="s-pre-out" aria-live="polite"></div></div>
+        <div id="s-own" hidden><label class="field"><span>Your estimate of lactose malabsorption, 1 to 99%</span><input type="number" name="ownPct" inputmode="decimal" min="1" max="99" step="any"></label></div></section>
       <section class="sec"><h3>Preparation</h3><p class="hint">Untick anything that was not met.</p>${L.PREP.map((p) => tick(`name="prep_${p.id}"`, p.label, "", true)).join("")}</section>
       <section class="sec"><h3>Breath readings</h3><p class="hint">The first row is the baseline at time 0. Leave unused rows blank. You can paste a block of cells straight from Excel.</p>
         <table class="series"><thead><tr><th>Time<br>min</th><th>H2<br>ppm</th><th>CH4<br>ppm</th><th>CO2<br>%</th><th>Symptoms<br>0 to 10</th></tr></thead><tbody>
         ${Array.from({ length: ROWS }, (_, r) => `<tr>${COLS.map((c, k) => `<td><input ${k ? "" : 'class="t"'} type="text" inputmode="decimal" data-r="${r}" data-c="${k}" aria-label="${["Time", "Hydrogen", "Methane", "CO2", "Symptom score"][k]}, row ${r + 1}"></td>`).join("")}</tr>`).join("")}</tbody></table></section>
     </form><div class="results" id="s-results" aria-live="polite"></div></div></div>
 
-  <div id="v-pre" role="tabpanel" aria-labelledby="t-pre" hidden><div class="head"><h2>Is a breath test worthwhile?</h2></div>
-    <div class="cols"><form class="form" id="s-pre" onsubmit="return false"><section class="sec"><h3>Features present</h3>${L.PRETEST.map((p) => tick(`name="${p.id}"`, p.label, p.hint, false, p.points)).join("")}</section>
-    <section class="sec"><h3>Alarm feature</h3>${tick('name="alarm"', "An alarm feature is present", "Weight loss, bleeding, iron-deficiency anaemia, or a positive FIT. This overrides the score.", false)}</section></form>
-    <div class="results" id="s-pre-out" aria-live="polite"></div></div></div>
 
   <div id="v-table" role="tabpanel" aria-labelledby="t-table" hidden></div>
   <div id="v-ref" role="tabpanel" aria-labelledby="t-ref" hidden></div>
@@ -61,7 +59,9 @@
       rows.push(o);
     }
     const prep = {}; L.PREP.forEach((p) => (prep[p.id] = f["prep_" + p.id].checked));
-    return { bad, substrate: f.substrate.value, dose: f.dose.value === "" ? null : Number(f.dose.value), analyser: f.analyser.value, correct: f.correct.checked, prep, rows, group: f.group.value, ownPct: f.ownPct.value === "" ? null : Number(f.ownPct.value), surgery: f.surgery.checked };
+    const pre = {}; L.PRETEST.forEach((p) => (pre[p.id] = f["pre_" + p.id].checked));
+    const pa = Object.keys(pre).some((k) => pre[k]) || f.pre_alarm.checked ? L.preTest(pre, f.pre_alarm.checked) : null;
+    return { bad, substrate: f.substrate.value, dose: f.dose.value === "" ? null : Number(f.dose.value), analyser: f.analyser.value, correct: f.correct.checked, prep, rows, pre, pa, ownPct: f.ownPct.value === "" ? null : Number(f.ownPct.value) };
   }
 
   /* ---- The trace ---- */
@@ -103,8 +103,9 @@
     const i = read(), r = i.bad.length ? { ready: false, errors: i.bad } : L.evaluate(i, S);
     $("s-au").hidden = i.analyser.indexOf("hand") !== 0;
     const lactose = i.substrate === "Lactose";
-    $("s-prob").hidden = i.substrate === "Fructose"; $("s-group").hidden = lactose; $("s-own").hidden = !(lactose || i.group === "own"); $("s-surg").hidden = i.substrate !== "Glucose";
-    $("s-prob-hint").textContent = lactose ? "How likely is lactose malabsorption before the test? This depends heavily on ancestry." : "How likely is SIBO before the test? Used for the post-test probability only.";
+    $("s-prob").hidden = i.substrate === "Fructose"; $("s-score").hidden = lactose; $("s-own").hidden = !lactose;
+    $("s-prob-hint").textContent = lactose ? "The pre-test score is for SIBO. For lactose, enter how likely malabsorption is before the test; this depends heavily on ancestry." : "Tick what applies. The score decides how likely SIBO is before the test, which gives the post-test probability.";
+    preOut(i.pa);
     for (let k = 0; k < ROWS; k++) cell(k, 2).disabled = i.analyser === "hand1";
     $("s-copy").disabled = !r.ready; last = r.ready ? { i, r } : null;
     if (!r.ready) { out.innerHTML = `<div class="wait"><ul>${r.errors.map((e) => `<li>${e}</li>`).join("")}</ul></div>`; peek(r.errors[0]); return; }
@@ -129,23 +130,17 @@
     const p = L.postTest(i, r, S), n2 = (v) => v.toFixed(2), bad = i.ownPct !== null && p.pre === null;
     const line = (x) => `<tr><td>${x.name}<small>${x.lr ? `${x.positive ? "Positive" : "Negative"}. Likelihood ratio ${n2(x.lr[0])} (${n2(x.lr[1])} to ${n2(x.lr[2])})` : x.none}</small></td><td>${x.post ? `<span class="pp">${L.pctText(x.post[0])}</span><small>range ${L.pctText(x.post[1])} to ${L.pctText(x.post[2])}</small>` : x.lr ? "" : '<span class="res neg">No figure</span>'}</td></tr>`;
     return `<section class="box" id="s-post"><h3>Post-test probability of ${p.target}</h3>
-      <p class="hint">${!p.usable ? "This can't be worked out for this test." : p.pre === null ? (bad ? "Enter an estimate from 1 to 99%." : "Choose the chance before the test, on the form, to fill this in.") : `Before the test: ${L.pctText(p.pre)}. After it, by guideline:`}</p>
+      <p class="hint">${!p.usable ? "This can't be worked out for this test." : p.alarm ? "An alarm feature is ticked, so investigate that first. No post-test probability is given." : p.pre === null ? (bad ? "Enter an estimate from 1 to 99%." : i.substrate === "Lactose" ? "Enter your estimate under Before the test to fill this in." : "Tick the pre-test features under Before the test to fill this in.") : p.pa ? `Pre-test score ${p.pa.score}, ${p.pa.band.toLowerCase()}: about ${L.pctText(p.pre)} before the test. After it, by guideline:` : `Before the test: ${L.pctText(p.pre)}. After it, by guideline:`}</p>
       <table class="crit">${p.rows.map(line).join("")}</table>
       ${p.pre !== null && p.usable ? `<p class="hint" style="margin:10px 0 0">${p.anyUnclear ? "Where a likelihood ratio range includes 1, the result may not change the probability at all. " : ""}${r.isSibo ? "Don't combine the rows: they all read the same breath samples." : "Measured against the lactase gene test, so it does not show that lactose causes the symptoms."}${i.substrate === "Lactulose" ? " Lactulose studies mixed several criteria, so every row uses the same figures." : ""}${r.invalid ? " <b>This test has a quality problem, so these figures may not apply.</b>" : ""}</p>` : ""}
       <p class="hint" style="margin:8px 0 0">Guidelines don't publish these. They are calculated from pooled accuracy studies. Sources are under Guidelines and kits.</p></section>`;
   }
   const peek = (t) => window.App && App.peek("sibo", view === "test" ? t : "");
 
-  /* The "Before testing" score, if anything there was ticked */
-  function preAssess() {
-    const f = $("s-pre").elements, a = {}; L.PRETEST.forEach((p) => (a[p.id] = f[p.id].checked));
-    return Object.keys(a).some((k) => a[k]) || f.alarm.checked ? L.preTest(a, f.alarm.checked) : null;
-  }
-  function renderPre() {
-    const f = $("s-pre").elements, a = {}; L.PRETEST.forEach((p) => (a[p.id] = f[p.id].checked));
-    const r = L.preTest(a, f.alarm.checked);
-    $("s-pre-out").innerHTML = `<section class="verdict" style="padding-bottom:20px">${r.level === "red" ? "" : `<p class="score" style="color:var(--ink);margin:0">${r.score}</p>`}<h3>${r.level === "red" ? r.band : r.band + " pre-test probability"}</h3><p>${r.text}</p></section>
-      <section class="box notes"><p>6 or more is high, 3 to 5 intermediate, 2 or less low.</p><p>Author-proposed and unvalidated. For local audit only.</p></section>`;
+  /* The pre-test score, shown under the ticks as you go */
+  function preOut(pa) {
+    $("s-pre-out").innerHTML = !pa ? "<p>Score 0. Nothing ticked yet.</p>" : pa.level === "red" ? `<p><b>${pa.band}.</b> ${pa.text}</p>`
+      : `<p><b>Score ${pa.score}, ${pa.band.toLowerCase()}.</b> ${pa.text}</p><p class="hint">6 or more is high, 3 to 5 intermediate, 2 or less low. Author-proposed and unvalidated.</p>`;
   }
   const table = (head, rows, hit) => `<div class="wide" tabindex="0"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r, k) => `<tr${hit === k ? ' class="hit"' : ""}>${r.map((c, j) => (j ? `<td>${fill(c)}</td>` : `<th scope="row">${fill(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
   function renderTables() {
@@ -156,7 +151,7 @@
     $("v-ref").innerHTML = `<div class="head"><h2>How the guidelines compare</h2></div>${table(frHead, REF.frameworks.slice(1))}<div class="head"><h2>How the kits compare</h2></div>${table(kitHead, REF.kits.slice(1))}
       <div class="head"><h2>Where post-test probabilities come from</h2></div><p class="hint">Likelihood ratios with 95% confidence intervals. SIBO studies used small-bowel culture as the reference, which is itself imperfect.</p>
       ${table(["Test", "If positive", "If negative", "Evidence", "Source"], Object.keys(L.ACCURACY).map((k) => { const a = L.ACCURACY[k], t = (v) => `${v[0].toFixed(2)} (${v[1].toFixed(2)} to ${v[2].toFixed(2)})`; return [a.basis, t(a.pos), t(a.neg), a.data, a.source]; }))}
-      <h3>Chance before the test</h3><p class="hint">Figures found by breath test are circular: they measure positive tests, not proven SIBO. Use your own estimate if you have a better one.</p>${table(["Group", "Prevalence", "Source"], L.GROUPS.map((g) => [g.label, g.pct + "%", g.source]))}
+      <h3>Chance before the test</h3><p class="hint">The pre-test score bands stand for 12%, 25% and 45% by default (change them on the Thresholds tab). They sit near these published figures. Figures found by breath test are circular: they measure positive tests, not proven SIBO.</p>${table(["Group", "Prevalence", "Source"], L.GROUPS.map((g) => [g.label, g.pct + "%", g.source]))}
       <p class="hint">Losurdo 2020, J Neurogastroenterol Motil 26:16. Shah 2020, Am J Gastroenterol 115:190. Tansel and Levinthal 2023, PMC10132719. Marton 2012, Aliment Pharmacol Ther 35:429.</p>`;
   }
   function renderSettings() {
@@ -188,8 +183,7 @@
   });
   $("s-example").addEventListener("click", function () { form.reset(); const x = L.EXAMPLE; form.elements.substrate.value = x.substrate; form.elements.dose.value = x.dose; form.elements.analyser.value = x.analyser; setRows(x.rows); render(); App.toast("Example loaded. Not a real patient."); });
   $("s-reset").addEventListener("click", () => { blank(); render(); window.scrollTo(0, 0); });
-  $("s-copy").addEventListener("click", () => last && ReportPage.open("sibo", { i: Object.assign({}, last.i, { preAssess: preAssess() }), r: last.r, S: Object.assign({}, S) }));
-  $("s-pre").addEventListener("input", renderPre);
+  $("s-copy").addEventListener("click", () => last && ReportPage.open("sibo", { i: last.i, r: last.r, S: Object.assign({}, S) }));
   $("s-set").addEventListener("input", function (e) {
     const v = Number(e.target.value); if (e.target.value === "" || isNaN(v) || v < 0) return;
     S[e.target.name] = v; try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (err) { /* fine */ }
@@ -198,6 +192,6 @@
   $("s-set").addEventListener("focusout", () => setTimeout(renderSettings));
   $("s-defaults").addEventListener("click", function () { S = L.defaults(); try { localStorage.removeItem(STORE); } catch (e) { /* fine */ } renderSettings(); render(); App.toast("Defaults restored"); });
 
-  blank(); renderPre(); renderSettings();
+  blank(); renderSettings();
   window.SiboPage = { render, reportChart: (r) => chart(r, true).html.replace(/ id="s-(cross|tip)"/g, "") };
 })();

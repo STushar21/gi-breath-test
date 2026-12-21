@@ -58,6 +58,21 @@
     rows: [[0,6,3,5.2,1],[15,7,3,5.2,1],[30,9,4,5.2,2],[45,12,4,5.2,3],[60,18,5,5.2,3],[75,26,5,5.2,5],[90,31,6,5.2,6],[105,28,5,5.2,5],[120,40,5,5.2,6],[135,55,6,5.2,7],[150,62,6,5.2,7],[165,58,5,5.2,6],[180,50,5,5.2,5]]
   };
 
+  /* One worked example per substrate, for teaching. None is a real patient. pre = the "Before the test" ticks. */
+  const EXAMPLES = [
+    { id: "lactulose", label: "Lactulose", what: "Hydrogen-predominant SIBO pattern, criteria disagree",
+      substrate: "Lactulose", dose: 10, analyser: "bench", pre: ["malabs", "bloating", "ppi"], rows: EXAMPLE.rows },
+    { id: "glucose", label: "Glucose", what: "Early hydrogen rise after small-bowel resection, high pre-test score",
+      substrate: "Glucose", dose: 75, analyser: "bench", pre: ["motility", "resection", "age65"],
+      rows: [[0,4,2,5.1,1],[15,9,2,5.0,2],[30,21,3,5.2,3],[45,38,3,5.1,4],[60,44,3,5.0,5],[75,36,3,5.1,4],[90,27,3,5.2,3],[105,18,2,5.0,2],[120,12,2,5.1,1]] },
+    { id: "lactose", label: "Lactose", what: "Late hydrogen rise with symptoms: lactose malabsorption",
+      substrate: "Lactose", dose: 25, analyser: "bench", ownPct: 30,
+      rows: [[0,3,2,5.1,0],[15,3,2,5.0,0],[30,4,2,5.0,0],[45,4,2,5.1,0],[60,6,2,5.2,1],[75,9,3,5.0,1],[90,14,3,5.1,2],[120,32,3,5.0,4],[150,48,4,5.1,6],[180,52,4,5.2,6]] },
+    { id: "fructose", label: "Fructose", what: "Hydrogen rise that stays under the cut-off: negative",
+      substrate: "Fructose", dose: 25, analyser: "bench",
+      rows: [[0,5,3,5.0,0],[15,5,3,5.1,0],[30,6,3,5.1,0],[45,7,3,5.0,0],[60,9,3,5.0,1],[75,11,4,5.1,1],[90,13,4,5.2,1],[120,16,4,5.1,1],[150,14,4,5.0,1],[180,11,3,5.1,0]] }
+  ];
+
   const has = (v) => v !== null && v !== undefined && !isNaN(v);
   const tidy = (v) => Math.round(v * 1e9) / 1e9;          // stops 19.9999999 missing a threshold of 20
   const one = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -299,6 +314,6 @@
     return L.join("\n");
   }
 
-  const api = { SETTINGS, defaults, PREP, ANALYSERS, EXAMPLE, PRETEST, evaluate, criteriaRows, preTest, preFromScore, summary, ACCURACY, GROUPS, bayes, postTest, pctText };
+  const api = { SETTINGS, defaults, PREP, ANALYSERS, EXAMPLE, EXAMPLES, PRETEST, evaluate, criteriaRows, preTest, preFromScore, summary, ACCURACY, GROUPS, bayes, postTest, pctText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SiboLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

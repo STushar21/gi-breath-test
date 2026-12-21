@@ -42,6 +42,7 @@ Copy the files from inside Claude's new zip into this folder, choosing **Replace
 ## Reports
 
 - BSG/AGIP decides the patient's result.
+- **Load example** opens a menu with one worked example per substrate: lactulose (SIBO pattern where criteria disagree), glucose (early rise after resection, high pre-test score), lactose (late rise, malabsorption) and fructose (negative). None is a real patient. The examples live in `EXAMPLES` in `js/sibo-logic.js`.
 - The pre-test score is part of the test form, under "Before the test" (there is no separate Before testing tab). Its band sets the chance of SIBO before the test: low 12%, intermediate 25%, high 45% by default, editable on the Thresholds tab. These figures are author-proposed, placed near published prevalence (Shah 2020, Tansel 2023), and unvalidated.
 - An alarm feature gives no post-test probability: investigate first. Ticking "small-bowel resection" uses the glucose-after-surgery accuracy figures. For lactose, the score doesn't apply, so you enter your own estimate.
 - The doctor report shows the pre-test score, the chance before the test it stands for, and the post-test probability for each criterion.

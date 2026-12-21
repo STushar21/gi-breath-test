@@ -47,5 +47,14 @@ const dr = (x, o) => R.toText(R.siboDoctor(Object.assign({ pa: LOW, pre: {}, own
 is("report: shows before and after", /Chance before the test: About 12%, from the low score band/.test(dr(exi)) && /before 12%, after 15% \(10–23%\)/.test(dr(exi)), true);
 is("report: pre-test score included", /Pre-test score: 4 points, intermediate/.test(dr(exi, { pa: S.preTest({ malabs: true, bloating: true, ppi: true }, false) })), true);
 is("report: says when no chance chosen", /not calculated/i.test(dr(exi, { pa: null })), true);
+/* ---- The four examples ---- */
+S.EXAMPLES.forEach(function (x) {
+  const prep = {}; S.PREP.forEach((p) => (prep[p.id] = true)); const pre = {}; S.PRETEST.forEach((p) => (pre[p.id] = (x.pre || []).indexOf(p.id) > -1));
+  const i = { substrate: x.substrate, dose: x.dose, analyser: x.analyser, correct: true, prep, pre, pa: x.pre ? S.preTest(pre, false) : null, ownPct: x.ownPct || null, rows: x.rows.map((r) => ({ t: r[0], h2: r[1], ch4: r[2], co2: r[3], sym: r[4] })) };
+  const r = S.evaluate(i, D);
+  is("example " + x.id, r.pattern, { lactulose: "Hydrogen-predominant SIBO pattern (NAC)", glucose: "Hydrogen-predominant SIBO pattern (NAC)", lactose: "Carbohydrate malabsorption pattern (exclude SIBO first)", fructose: "No carbohydrate malabsorption by this criterion" }[x.id]);
+  is("example " + x.id + " has no quality flags", r.flags.filter((f) => f.level === "flag" && f.name !== "Criteria disagree").length, 0);
+});
+
 console.log(pass + " checks passed, " + fail + " failed."); process.exit(fail ? 1 : 0);
 

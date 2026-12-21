@@ -61,6 +61,12 @@ button { cursor: pointer; touch-action: manipulation; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .head h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Load example menu */
+.exmenu { position: relative; }
+.exlist { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(330px, 86vw); background: var(--sheet); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 6px; }
+.exlist button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 7px; padding: 10px 12px; min-height: 44px; color: var(--ink); font: inherit; cursor: pointer; }
+.exlist button:hover { background: var(--well); }
+.exlist b { display: block; font-weight: 600; } .exlist small { display: block; color: var(--soft); font-size: .8125rem; }
 .btn { border: 1px solid var(--teal); background: transparent; color: var(--teal); border-radius: 6px; padding: 8px 14px; min-height: 42px; font-weight: 600; }
 .btn:hover { background: var(--teal-pale); }
 .btn.main { background: var(--teal); color: var(--on-teal); }

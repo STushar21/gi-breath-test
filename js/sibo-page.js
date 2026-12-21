@@ -18,7 +18,7 @@
   page.innerHTML = `
   <div class="subtabs" role="tablist" aria-label="SIBO tools">${VIEWS.map(([id, t], i) => `<button type="button" role="tab" id="t-${id}" aria-controls="v-${id}" data-view="${id}" aria-selected="${!i}">${t}</button>`).join("")}</div>
   <div id="v-test" role="tabpanel" aria-labelledby="t-test">
-    <div class="head"><h2>SIBO breath test</h2><div class="acts"><button class="btn" type="button" id="s-example">Load example</button><button class="btn" type="button" id="s-reset">Start again</button><button class="btn main" type="button" id="s-copy" disabled>Create report</button></div></div>
+    <div class="head"><h2>SIBO breath test</h2><div class="acts"><div class="exmenu"><button class="btn" type="button" id="s-example" aria-expanded="false" aria-controls="s-examples">Load example</button><div class="exlist" id="s-examples" hidden>${L.EXAMPLES.map((x) => `<button type="button" data-ex="${x.id}"><b>${x.label}</b><small>${x.what}</small></button>`).join("")}</div></div><button class="btn" type="button" id="s-reset">Start again</button><button class="btn main" type="button" id="s-copy" disabled>Create report</button></div></div>
     <div class="cols"><form class="form" id="s-form" autocomplete="off" onsubmit="return false">
       <section class="sec"><h3>Test</h3>
         <div class="grid2"><label class="field"><span>Substrate</span><select name="substrate">${["Lactulose", "Glucose", "Lactose", "Fructose"].map((s) => opt(s, s)).join("")}</select></label>
@@ -181,7 +181,19 @@
     text.replace(/\r/g, "").replace(/\n+$/, "").split("\n").forEach((line, r) => line.split("\t").forEach((v, c) => { const el = cell(Number(e.target.dataset.r) + r, Number(e.target.dataset.c) + c); if (el) el.value = v.trim(); }));
     render();
   });
-  $("s-example").addEventListener("click", function () { form.reset(); const x = L.EXAMPLE; form.elements.substrate.value = x.substrate; form.elements.dose.value = x.dose; form.elements.analyser.value = x.analyser; setRows(x.rows); render(); App.toast("Example loaded. Not a real patient."); });
+  /* Load example: a small menu with one worked example per substrate */
+  const exBtn = $("s-example"), exList = $("s-examples");
+  const exMenu = (open) => { exList.hidden = !open; exBtn.setAttribute("aria-expanded", open); if (open) exList.querySelector("button").focus(); };
+  exBtn.addEventListener("click", () => exMenu(exList.hidden));
+  exList.addEventListener("click", function (e) {
+    const b = e.target.closest("[data-ex]"); if (!b) return;
+    const x = L.EXAMPLES.find((y) => y.id === b.dataset.ex), f = form.elements;
+    blank(); f.substrate.value = x.substrate; f.dose.value = x.dose; f.analyser.value = x.analyser;
+    (x.pre || []).forEach((id) => (f["pre_" + id].checked = true)); f.ownPct.value = x.ownPct || "";
+    setRows(x.rows); exMenu(false); exBtn.focus(); render(); App.toast(x.label + " example loaded. Not a real patient.");
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !exList.hidden) { exMenu(false); exBtn.focus(); } });
+  document.addEventListener("click", (e) => { if (!exList.hidden && !e.target.closest(".exmenu")) exMenu(false); });
   $("s-reset").addEventListener("click", () => { blank(); render(); window.scrollTo(0, 0); });
   $("s-copy").addEventListener("click", () => last && ReportPage.open("sibo", { i: last.i, r: last.r, S: Object.assign({}, S) }));
   $("s-set").addEventListener("input", function (e) {

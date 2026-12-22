@@ -61,6 +61,15 @@ button { cursor: pointer; touch-action: manipulation; }
 .head { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 20px; flex-wrap: wrap; }
 .head h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 600; letter-spacing: -.01em; }
 .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Pre-test score box, under the "Before the test" ticks */
+.prescore { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; padding: 16px 18px; border: 2px solid var(--teal); border-radius: 10px; background: var(--teal-pale); }
+.prescore p { margin: 0; } .prescore p + p { margin-top: 4px; }
+.ps-num { flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--teal); color: var(--on-teal); font-size: 1.75rem; font-weight: 700; line-height: 1; }
+.ps-band { font-size: 1.125rem; font-weight: 700; color: var(--ink); }
+.ps-key { font-size: .8125rem; color: var(--soft); }
+.prescore.lvl-none { border-color: var(--field); background: var(--well); } .prescore.lvl-none .ps-num { background: var(--field); color: var(--sheet); }
+.prescore.lvl-red { border-color: var(--red); background: var(--red-pale); } .prescore.lvl-red .ps-num { background: var(--red); color: var(--sheet); }
+
 /* Load example menu */
 .exmenu { position: relative; }
 .exlist { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(330px, 86vw); background: var(--sheet); border: 1px solid var(--field); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 6px; }

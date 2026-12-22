@@ -139,8 +139,11 @@
 
   /* The pre-test score, shown under the ticks as you go */
   function preOut(pa) {
-    $("s-pre-out").innerHTML = !pa ? "<p>Score 0. Nothing ticked yet.</p>" : pa.level === "red" ? `<p><b>${pa.band}.</b> ${pa.text}</p>`
-      : `<p><b>Score ${pa.score}, ${pa.band.toLowerCase()}.</b> ${pa.text}</p><p class="hint">6 or more is high, 3 to 5 intermediate, 2 or less low. Author-proposed and unvalidated.</p>`;
+    const box = $("s-pre-out"), level = !pa ? "none" : pa.level;
+    box.className = "prescore lvl-" + level;
+    box.innerHTML = !pa ? '<div class="ps-num" aria-hidden="true">0</div><div><p class="ps-band">Pre-test score 0</p><p>Nothing ticked yet.</p></div>'
+      : pa.level === "red" ? `<div class="ps-num" aria-hidden="true">!</div><div><p class="ps-band">${pa.band}</p><p>${pa.text}</p></div>`
+      : `<div class="ps-num" aria-hidden="true">${pa.score}</div><div><p class="ps-band">Pre-test score ${pa.score}: ${pa.band.toLowerCase()}</p><p>${pa.text}</p><p class="ps-key">6 or more is high, 3 to 5 intermediate, 2 or less low. Author-proposed and unvalidated.</p></div>`;
   }
   const table = (head, rows, hit) => `<div class="wide" tabindex="0"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r, k) => `<tr${hit === k ? ' class="hit"' : ""}>${r.map((c, j) => (j ? `<td>${fill(c)}</td>` : `<th scope="row">${fill(c)}</th>`)).join("")}</tr>`).join("")}</tbody></table></div>`;
   function renderTables() {

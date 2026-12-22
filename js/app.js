@@ -31,6 +31,10 @@ window.App = (function () {
   const live = document.getElementById("announce"); let said = "", wait;
   function announce(text) { clearTimeout(wait); if (!text || text === said) return; wait = setTimeout(() => { said = text; live.textContent = "Result: " + text; }, 900); }
 
+  /* Fit-to-screen layout on wide windows (see css): pages without a form scroll inside their panel */
+  document.documentElement.classList.add("app");
+  document.querySelectorAll(".page [role=tabpanel]").forEach((t) => { if (!t.querySelector(".cols")) t.classList.add("scrollpanel"); });
+
   /* Results panels scroll on their own on a wide screen, so they can take keyboard focus */
   document.querySelectorAll(".results").forEach((r) => { r.removeAttribute("aria-live"); r.tabIndex = 0; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Results"); });
 

@@ -68,6 +68,10 @@ Copy the files from inside Claude's new zip into this folder, choosing **Replace
 - The lactose ratios are worked out from pooled sensitivity and specificity in the abstract. The full paper was not opened.
 - It is in the doctor report only, never in the patient report.
 
+## Layout on computers
+
+On a window at least 1100 pixels wide and 640 tall, the site fills the screen and the page itself never scrolls: two form panels and a wider results panel, the same grid on every page, each panel scrolling inside if needed. Smaller windows (for example a 1280 × 720 laptop, or browser zoom at 200%) and phones keep the normal scrolling layout. Checked at 1366 × 768, 1536 × 864, 1440 × 900, 1710 × 1112, 1920 × 1080 and 2560 × 1440.
+
 ## Accessibility (WCAG 2.2 AA)
 
 The site was checked on 21 December 2026 against WCAG 2.2 AA, the UK public sector minimum: automated axe-core checks of every tab, tool and report in light and dark mode, keyboard-only use, reflow at 320 px and 200% zoom, text spacing and contrast. No failures were found on screen.

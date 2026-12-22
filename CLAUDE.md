@@ -12,5 +12,6 @@ The owner is a gastroenterology clinician with no coding experience. Explain in 
 - Reports: wording in `js/report-logic.js`, one shared template in `js/report-page.js`. Patient reports never show probabilities, and stay locked until a clinician has reviewed them.
 - Saved settings use the keys `gi-breath-test-thresholds` and `gi-breath-test-report-details`. Both sites share the stushar21.github.io address, so keep these names distinct.
 - Keep WCAG 2.2 AA: label every input, keep input edges on `--field`, 44 px targets, no colour-only meaning. Update the accessibility statement date when you retest.
+- Wide windows (1100 px wide and 640 px tall or more) use the fit-to-screen layout at the end of `css/styles.css`: the page never scrolls; two form panels (`<div class="fcol">` inside the form) and a results panel 1.3 times as wide, each scrolling inside. Smaller windows and phones use the normal layout, where `.fcol` does nothing. A new form needs its sections split into two `.fcol` divs (the IBD and Dysphagia builder does this itself).
 - Check phone width (390 px) and dark mode after layout changes.
 - Wording: British English, sentence case, short.

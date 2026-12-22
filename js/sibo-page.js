@@ -18,8 +18,8 @@
   page.innerHTML = `
   <div class="subtabs" role="tablist" aria-label="SIBO tools">${VIEWS.map(([id, t], i) => `<button type="button" role="tab" id="t-${id}" aria-controls="v-${id}" data-view="${id}" aria-selected="${!i}">${t}</button>`).join("")}</div>
   <div id="v-test" role="tabpanel" aria-labelledby="t-test">
-    <div class="head"><h2>SIBO breath test</h2><div class="acts"><div class="exmenu"><button class="btn" type="button" id="s-example" aria-expanded="false" aria-controls="s-examples">Load example</button><div class="exlist" id="s-examples" hidden>${L.EXAMPLES.map((x) => `<button type="button" data-ex="${x.id}"><b>${x.label}</b><small>${x.what}</small></button>`).join("")}</div></div><button class="btn" type="button" id="s-reset">Start again</button><button class="btn main" type="button" id="s-copy" disabled>Create report</button></div></div>
-    <div class="cols"><form class="form" id="s-form" autocomplete="off" onsubmit="return false">
+    <div class="head"><div><h2>SIBO breath test</h2></div><div class="acts"><div class="exmenu"><button class="btn" type="button" id="s-example" aria-expanded="false" aria-controls="s-examples">Load example</button><div class="exlist" id="s-examples" hidden>${L.EXAMPLES.map((x) => `<button type="button" data-ex="${x.id}"><b>${x.label}</b><small>${x.what}</small></button>`).join("")}</div></div><button class="btn" type="button" id="s-reset">Start again</button><button class="btn main" type="button" id="s-copy" disabled>Create report</button></div></div>
+    <div class="cols"><form class="form" id="s-form" autocomplete="off" onsubmit="return false"><div class="fcol">
       <section class="sec"><h3>Test</h3>
         <div class="grid2"><label class="field"><span>Substrate</span><select name="substrate">${["Lactulose", "Glucose", "Lactose", "Fructose"].map((s) => opt(s, s)).join("")}</select></label>
         <label class="field"><span>Dose (g)</span><input type="number" step="any" min="0" inputmode="decimal" name="dose" value="10"></label></div>
@@ -32,10 +32,10 @@
         <div class="prescore" id="s-pre-out" aria-live="polite"></div></div>
         <div id="s-own" hidden><label class="field"><span>Your estimate of lactose malabsorption, 1 to 99%</span><input type="number" name="ownPct" inputmode="decimal" min="1" max="99" step="any"></label></div></section>
       <section class="sec"><h3>Preparation</h3><p class="hint">Untick anything that was not met.</p>${L.PREP.map((p) => tick(`name="prep_${p.id}"`, p.label, "", true)).join("")}</section>
-      <section class="sec"><h3>Breath readings</h3><p class="hint">The first row is the baseline at time 0. Leave unused rows blank. You can paste a block of cells straight from Excel.</p>
+      </div><div class="fcol"><section class="sec"><h3>Breath readings</h3><p class="hint">The first row is the baseline at time 0. Leave unused rows blank. You can paste a block of cells straight from Excel.</p>
         <table class="series"><thead><tr><th>Time<br>min</th><th>H2<br>ppm</th><th>CH4<br>ppm</th><th>CO2<br>%</th><th>Symptoms<br>0 to 10</th></tr></thead><tbody>
         ${Array.from({ length: ROWS }, (_, r) => `<tr>${COLS.map((c, k) => `<td><input ${k ? "" : 'class="t"'} type="text" inputmode="decimal" data-r="${r}" data-c="${k}" aria-label="${["Time", "Hydrogen", "Methane", "CO2", "Symptom score"][k]}, row ${r + 1}"></td>`).join("")}</tr>`).join("")}</tbody></table></section>
-    </form><div class="results" id="s-results" aria-live="polite"></div></div></div>
+    </div></form><div class="results" id="s-results" aria-live="polite"></div></div></div>
 
 
   <div id="v-table" role="tabpanel" aria-labelledby="t-table" hidden></div>

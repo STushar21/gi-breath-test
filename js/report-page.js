@@ -37,7 +37,7 @@
     };
     return `<article class="sheet ${rep.audience}">
       ${o.draft ? '<p class="draft">Draft. Not reviewed, do not give to the patient.</p>' : ""}
-      <header><div><h1>${esc(rep.title)}</h1><p>${o.org ? esc(o.org) : '<span class="ghost">Hospital and department</span>'}</p></div><p class="aud">${rep.audience === "patient" ? "For the patient" : "For the clinician"}</p></header>
+      <header><div><h1>${esc(rep.title)}</h1><p>${o.org ? esc(o.org) : '<span class="ghost">Hospital and department</span>'}</p></div><p class="aud"><img class="rep-logo" src="icons/logo.svg" alt="GI Breath Test" width="28" height="28">${rep.audience === "patient" ? "For the patient" : "For the clinician"}</p></header>
       <div class="lines">${line("Name")}${line("Date of birth")}${line("NHS number")}${o.dateText ? `<div class="line"><span>${rep.dateLabel}</span><b>${esc(o.dateText)}</b></div>` : line(rep.dateLabel)}</div>
       ${rep.blocks.map(block).join("")}
       <footer><div class="lines">${line(rep.audience === "patient" || o.reviewed ? "Reviewed by" : "Not yet reviewed. Clinician")}${line("Date")}</div>

@@ -54,6 +54,8 @@ button { cursor: pointer; touch-action: manipulation; }
 
 .top.solo .top-in { padding-bottom: 0; } .top.solo h1 { display: block !important; padding: 2px 0 13px; font-size: 1.1875rem; }
 .top.solo + .page .subtabs { margin-top: 0; }
+.brand, .top.solo h1.brand { display: inline-flex !important; align-items: center; gap: 10px; }
+.brand img { width: 30px; height: 30px; border-radius: 7px; flex: none; }
 
 /* ---- page layout ---- */
 .page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
@@ -276,6 +278,8 @@ body.reporting { overflow: hidden; }
 .sheet.patient { font-size: 16px; line-height: 1.5; }
 .sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 12px; border-bottom: 3px solid var(--teal); }
 .sheet h1 { font-size: 1.5em; line-height: 1.2; font-weight: 600; }
+.sheet .aud { display: flex; align-items: center; gap: 8px; }
+.rep-logo { width: 28px; height: 28px; border-radius: 6px; flex: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .sheet .aud { color: var(--teal); font-weight: 600; white-space: nowrap; }
 .sheet .ghost { color: #5f7478; }
 .sheet .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; margin: 14px 0 18px; }

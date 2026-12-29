@@ -87,3 +87,11 @@ The site was checked on 21 December 2026 against WCAG 2.2 AA, the UK public sect
 - Software that gives patient-specific recommendations can count as a medical device in the UK, whatever its disclaimer says. Ask your Trust's digital or clinical safety team before colleagues use it for patient care.
 
 **Logo (December 2026):** the "Curving under" mark: stomach, duodenum and small bowel curving under, with bubbles from the oesophagus. `icons/logo.svg` is the master (header, report, browser tab); `icon-180.png` (iPhone home screen), `icon-192.png` and `icon-512.png` (Android and browsers) are square copies, because phones round the corners themselves; `favicon-32.png` is for older browsers. The design is on the design canvas, "Logos 8".
+
+## Reports
+
+Every report uses the same letterhead layout: the site name and logo top left, your hospital details top right, then patient and clinician details, the result in a box, the detail in ruled tables, and lines for signature and date at the end.
+
+- **Report heading** (in the report window): department, hospital, address, phone, email and clinical lead. Filled in once and remembered on this device.
+- **Patient details** (name, date of birth, NHS number, hospital number) and **clinician details** are typed in for each report. They are never saved: they disappear when you close the report window.
+- Sign and date the printed copy by pen.

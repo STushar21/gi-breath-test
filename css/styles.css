@@ -272,34 +272,6 @@ body.reporting { overflow: hidden; }
 .r-acts { display: grid; gap: 8px; }
 .form .sec > h3 + .tick { margin-top: -6px; }
 
-/* ============ THE REPORT TEMPLATE: always light, sized for A4 ============ */
-.sheet { --ink: #12333a; --soft: #4b676d; --line: #b9c9cb; --sheet: #fff; --teal: #0b6e75; --teal-pale: #d9ecec; --h2: #2a78d6; --ch4: #b4540a;
-  color-scheme: light; background: #fff; color: var(--ink); max-width: 794px; margin: 0 auto; padding: 44px 48px; font-size: 14px; line-height: 1.45; }
-.sheet.patient { font-size: 16px; line-height: 1.5; }
-.sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 12px; border-bottom: 3px solid var(--teal); }
-.sheet h1 { font-size: 1.5em; line-height: 1.2; font-weight: 600; }
-.sheet .aud { display: flex; align-items: center; gap: 8px; }
-.rep-logo { width: 28px; height: 28px; border-radius: 6px; flex: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.sheet .aud { color: var(--teal); font-weight: 600; white-space: nowrap; }
-.sheet .ghost { color: #5f7478; }
-.sheet .lines { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; margin: 14px 0 18px; }
-.sheet .line { display: flex; align-items: flex-end; gap: 8px; min-height: 24px; } .sheet .line i { flex: 1; border-bottom: 1px solid #7b9094; } .sheet .line b { font-weight: 600; }
-.sheet section { margin-top: 13px; break-inside: avoid; }
-.sheet h3 { font-size: 1.0625em; font-weight: 600; margin-bottom: 3px; }
-.sheet section p + p { margin-top: 5px; }
-.sheet .r-head { background: var(--teal); color: #fff; padding: 14px 18px; border-radius: 4px; }
-.sheet .r-head h2 { font-size: 1.375em; line-height: 1.25; font-weight: 600; }
-.sheet .r-head p { margin-top: 4px; }
-.sheet .r-next { border: 2px solid var(--teal); border-radius: 4px; padding: 10px 16px; }
-.sheet .r-alert { background: #fdf0d3; border-radius: 4px; padding: 10px 16px; }
-.sheet ul, .sheet ol { margin: 0; padding-left: 20px; } .sheet li + li { margin-top: 3px; }
-.sheet dl { margin: 0; display: grid; grid-template-columns: 148px 1fr; gap: 2px 14px; } .sheet dt { font-weight: 600; } .sheet dd { margin: 0; }
-.sheet table { width: 100%; border-collapse: collapse; } .sheet th, .sheet td { text-align: left; vertical-align: top; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
-.sheet thead th { color: var(--soft); font-size: .9em; } .sheet tr > :nth-child(4), .sheet tr > :nth-child(5) { white-space: nowrap; } .sheet tbody th, .sheet td:nth-child(2):last-child { font-weight: 600; }
-.sheet .chart { margin: 0; } .sheet .legend { font-size: .9em; }
-.sheet .r-small, .sheet footer p { color: var(--soft); font-size: .875em; } .sheet .r-small { margin-top: 12px; }
-.sheet footer { margin-top: 18px; break-inside: avoid; } .sheet footer .lines { margin-bottom: 10px; }
-.draft { background: #a8201f; color: #fff; font-weight: 600; padding: 6px 12px; margin-bottom: 16px; border-radius: 4px; }
 @media (max-width: 999px) { .r-cols { grid-template-columns: minmax(0, 1fr); } .report { padding-inline: 12px; } }
 @media (max-width: 640px) { .sheet { padding: 22px 16px; } .sheet .lines { grid-template-columns: 1fr; } .sheet dl { grid-template-columns: 104px 1fr; } }
 
@@ -353,11 +325,69 @@ body.reporting { overflow: hidden; }
   body.reporting > *:not(dialog), .r-bar, .report .form, .report .toast { display: none !important; }
   .report { position: static; width: auto; height: auto; overflow: visible; padding: 0; background: #fff; }
   .r-cols { display: block; max-width: none; }
-  .sheet { max-width: none; padding: 0; font-size: 10pt; line-height: 1.35; } .sheet.patient { font-size: 12pt; line-height: 1.45; }
-  .sheet .lines { grid-template-columns: 1fr 1fr; }
-  .sheet .r-chart .chart svg { max-height: 88px; }
-  .sheet.doctor section { margin-top: 7px; } .sheet.doctor .lines { margin: 10px 0 12px; } .sheet.doctor th, .sheet.doctor td { padding-block: 2.5px; }
-  .sheet dl.pairs { grid-template-columns: max-content 1fr max-content 1.2fr; } .sheet dl.pairs dt:last-of-type { grid-column: 1; } .sheet dl.pairs dd:last-child { grid-column: 2 / -1; }
-  .sheet.doctor td:nth-child(4) { white-space: nowrap; }
-  .sheet.doctor { font-size: 9.5pt; line-height: 1.3; } .sheet.doctor footer { margin-top: 4px; } .sheet.doctor footer .lines { margin: 4px 0 6px; } .sheet.doctor .r-small { margin-top: 8px; }
+}
+
+/* ============ THE REPORT TEMPLATE (layout A, letterhead): always light, sized for A4. Shared by the three sites ============ */
+.sheet { --ink: #1a1f2b; --soft: #4a5262; --rule: #9aa3b5; --hair: #dadde5; --line: #b9c9cb; --h2: #2a78d6; --ch4: #b4540a; --sheet: #fff; --teal: var(--acc); --teal-pale: var(--acc-pale);
+  color-scheme: light; background: #fff; color: var(--ink); max-width: 794px; margin: 0 auto; padding: 40px 48px; font-size: 13.5px; line-height: 1.4; }
+.sheet.patient { font-size: 15.5px; line-height: 1.5; }
+.sheet p { margin: 0; }
+.sheet .r-lh { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 12px; border-bottom: 2px solid var(--acc); }
+.sheet .r-brand { display: flex; align-items: center; gap: 12px; }
+.sheet .r-brand img { width: 52px; height: 52px; flex: none; }
+.sheet .r-site { font-size: 1.6em; font-weight: 700; line-height: 1.15; color: var(--acc); }
+.sheet.patient .r-site { font-size: 1.4em; }
+.sheet .r-sub { font-size: .9em; color: var(--soft); margin-top: 2px; }
+.sheet .r-addr { text-align: right; font-size: .88em; line-height: 1.45; }
+.sheet .ghost { color: #5f6878; font-style: italic; }
+.sheet .r-title { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 12px; }
+.sheet h1 { font-size: 1.3em; line-height: 1.25; font-weight: 700; }
+.sheet .r-title p { color: var(--soft); font-size: .88em; white-space: nowrap; }
+.sheet .r-who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 12px; }
+.sheet .r-who h2 { font-size: 1em; font-weight: 600; color: var(--acc); margin-bottom: 2px; }
+.sheet .r-kv { width: 100%; border-collapse: collapse; }
+.sheet .r-kv th, .sheet .r-kv td { text-align: left; vertical-align: top; padding: 3px 0; border-bottom: 1px solid var(--hair); height: 1.4em; }
+.sheet .r-kv th { width: 44%; font-weight: 400; color: var(--soft); }
+.sheet .r-kv td { font-weight: 600; }
+.sheet section { margin-top: 12px; break-inside: avoid; }
+.sheet h3 { font-size: 1em; font-weight: 700; margin-bottom: 5px; }
+.sheet section p + p { margin-top: 5px; }
+.sheet .r-head { border: 2px solid var(--acc); background: var(--acc-pale); border-radius: 4px; padding: 10px 16px; }
+.sheet .r-label { font-size: .82em; font-weight: 700; color: var(--acc); }
+.sheet .r-head h2 { font-size: 1.28em; line-height: 1.3; font-weight: 700; }
+.sheet .r-head p:last-child:not(.r-label) { margin-top: 3px; }
+.sheet .r-alert { border: 1.5px solid #b7791f; background: #fdf3dc; border-radius: 4px; padding: 9px 14px; }
+.sheet .r-alert h3 { color: #6b4100; }
+.sheet .r-next { border: 1.5px solid var(--acc); border-radius: 4px; padding: 9px 14px; }
+.sheet ul, .sheet ol { margin: 0; padding-left: 20px; } .sheet li + li { margin-top: 3px; }
+.sheet .r-grid { width: 100%; border-collapse: collapse; }
+.sheet .r-grid th, .sheet .r-grid td { text-align: left; vertical-align: top; padding: 4px 8px; border: 1px solid var(--rule); font-weight: 400; }
+.sheet .r-grid thead th { background: var(--acc-tint); font-weight: 600; }
+.sheet .r-grid tbody th { font-weight: 600; }
+.sheet .r-facts tbody th { width: 30%; }
+.sheet .r-pairs tbody th { width: 19%; } .sheet .r-pairs tbody td { width: 31%; }
+.sheet .r-grid .pos { font-weight: 700; } .sheet .r-grid .nw { white-space: nowrap; }
+.sheet .chart { margin: 0; } .sheet .legend { font-size: .9em; }
+.sheet .r-small { color: var(--soft); font-size: .85em; margin-top: 10px; }
+.sheet footer { margin-top: 20px; break-inside: avoid; }
+.sheet .r-sign { display: grid; grid-template-columns: 1.4fr 1fr .7fr; gap: 24px; }
+.sheet .r-sign > div { display: flex; align-items: flex-end; gap: 8px; min-height: 34px; padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
+.sheet .r-sign span { color: var(--soft); white-space: nowrap; } .sheet .r-sign b { font-weight: 600; }
+.sheet footer p { color: var(--soft); font-size: .85em; margin-top: 8px; }
+.draft { background: #a8201f; color: #fff; font-weight: 600; padding: 6px 12px; margin-bottom: 16px; border-radius: 4px; }
+.todo.soft { color: var(--soft); font-weight: 400; }
+@media (max-width: 640px) {
+  .sheet { padding: 22px 16px; } .sheet .r-lh { flex-direction: column; gap: 10px; } .sheet .r-grid { font-size: .88em; } .sheet .r-grid .nw { white-space: normal; } .sheet .r-grid th, .sheet .r-grid td { padding: 4px 5px; overflow-wrap: anywhere; } .sheet .r-addr { text-align: left; }
+  .sheet .r-who, .sheet .r-sign { grid-template-columns: minmax(0, 1fr); gap: 10px; } .sheet .r-title { flex-direction: column; gap: 2px; }
+}
+@media print {
+  .sheet { max-width: none; padding: 0; font-size: 9pt; line-height: 1.32; } .sheet.patient { font-size: 12pt; line-height: 1.45; }
+  .sheet .r-lh { flex-direction: row; } .sheet .r-addr { text-align: right; } .sheet .r-title { flex-direction: row; }
+  .sheet .r-who { grid-template-columns: 1fr 1fr; gap: 28px; } .sheet .r-sign { grid-template-columns: 1.4fr 1fr .7fr; gap: 24px; }
+  .sheet.doctor section { margin-top: 6px; } .sheet.doctor .r-who { margin-top: 8px; } .sheet.doctor footer { margin-top: 14px; } .sheet.doctor .r-grid th, .sheet.doctor .r-grid td { padding: 2.5px 7px; }
+  .sheet .r-chart .chart svg { max-height: 72px; } .sheet.doctor .r-small { margin-top: 6px; }
+  .sheet.doctor .r-kv th, .sheet.doctor .r-kv td { padding: 1.5px 0; } .sheet.doctor .r-head { padding: 7px 14px; } .sheet.doctor .r-lh { padding-bottom: 8px; }
+  .sheet.doctor .r-title { margin-top: 9px; } .sheet .r-sign > div { min-height: 30px; } .sheet.doctor h3 { margin-bottom: 3px; }
+  .sheet.patient section { margin-top: 10px; } .sheet.patient .r-lh, .sheet.patient .r-who, .sheet.patient footer { font-size: 10pt; } .sheet.patient .r-title { margin-top: 10px; }
+  .sheet .ghost { display: none; }
 }

@@ -3,7 +3,7 @@
   "use strict";
   const L = window.SiboLogic, REF = window.SiboReference;
   const page = document.getElementById("page-sibo");
-  const ROWS = 17, COLS = ["t", "h2", "ch4", "co2", "sym"];
+  const ROWS = 17, SYM = L.SYMPTOMS, COLS = ["t", "h2", "ch4", "co2"].concat(SYM.map((x) => x[0]));
   const STORE = "gi-breath-test-thresholds";   // thresholds only, never patient data
 
   let S = L.defaults();
@@ -21,7 +21,7 @@
     <div class="head"><div><h2>SIBO breath test</h2></div><div class="acts"><div class="exmenu"><button class="btn" type="button" id="s-example" aria-expanded="false" aria-controls="s-examples">Load example</button><div class="exlist" id="s-examples" hidden>${L.EXAMPLES.map((x) => `<button type="button" data-ex="${x.id}"><b>${x.label}</b><small>${x.what}</small></button>`).join("")}</div></div><button class="btn" type="button" id="s-reset">Start again</button><button class="btn main" type="button" id="s-copy" disabled>Create report</button></div></div>
     <div class="cols"><form class="form" id="s-form" autocomplete="off" onsubmit="return false"><div class="fcol">
       <section class="sec"><h3>Test</h3>
-        <div class="grid2"><label class="field"><span>Substrate</span><select name="substrate">${["Lactulose", "Glucose", "Lactose", "Fructose"].map((s) => opt(s, s)).join("")}</select></label>
+        <div class="grid2"><label class="field"><span>Substrate</span><select name="substrate">${L.SUBSTRATES.map((s) => opt(s[0], s[0])).join("")}</select></label>
         <label class="field"><span>Dose (g)</span><input type="number" step="any" min="0" inputmode="decimal" name="dose" value="10"></label></div>
         <label class="field" style="margin-top:12px"><span>Analyser or kit</span><select name="analyser">${Object.keys(L.ANALYSERS).map((k) => opt(k, L.ANALYSERS[k].replace("H2", "hydrogen").replace("CH4", "methane"))).join("")}</select></label>
         ${tick('name="correct"', "Correct hydrogen for CO2", "Applied to rows where you enter CO2 %. Untick if the laboratory has already corrected it.", true)}
@@ -33,8 +33,11 @@
         <div id="s-own" hidden><label class="field"><span>Your estimate of lactose malabsorption, 1 to 99%</span><input type="number" name="ownPct" inputmode="decimal" min="1" max="99" step="any"></label></div></section>
       <section class="sec"><h3>Preparation</h3><p class="hint">Untick anything that was not met.</p>${L.PREP.map((p) => tick(`name="prep_${p.id}"`, p.label, "", true)).join("")}</section>
       </div><div class="fcol"><section class="sec"><h3>Breath readings</h3><p class="hint">The first row is the baseline at time 0. Leave unused rows blank. You can paste a block of cells straight from Excel.</p>
-        <table class="series"><thead><tr><th>Time<br>min</th><th>H2<br>ppm</th><th>CH4<br>ppm</th><th>CO2<br>%</th><th>Symptoms<br>0 to 10</th></tr></thead><tbody>
-        ${Array.from({ length: ROWS }, (_, r) => `<tr>${COLS.map((c, k) => `<td><input ${k ? "" : 'class="t"'} type="text" inputmode="decimal" data-r="${r}" data-c="${k}" aria-label="${["Time", "Hydrogen", "Methane", "CO2", "Symptom score"][k]}, row ${r + 1}"></td>`).join("")}</tr>`).join("")}</tbody></table></section>
+        <table class="series"><thead><tr><th scope="col">Time<br>min</th><th scope="col">H2<br>ppm</th><th scope="col">CH4<br>ppm</th><th scope="col">CO2<br>%</th></tr></thead><tbody>
+        ${Array.from({ length: ROWS }, (_, r) => `<tr>${[0, 1, 2, 3].map((k) => `<td><input ${k ? "" : 'class="t"'} type="text" inputmode="decimal" data-r="${r}" data-c="${k}" aria-label="${["Time", "Hydrogen", "Methane", "CO2"][k]}, row ${r + 1}"></td>`).join("")}</tr>`).join("")}</tbody></table></section>
+      <section class="sec"><h3>Symptom scores</h3><p class="hint">Score each symptom from 0 (none) to 10 (worst) at every sample. Time, hydrogen and methane are copied from the readings above.</p>
+        <div class="series-wrap"><table class="series symtab"><thead><tr><th scope="col">Time<br>min</th><th scope="col">H2<br>ppm</th><th scope="col">CH4<br>ppm</th>${SYM.map((x) => `<th scope="col" class="sym">${{ bloat: "Bloat&shy;ing", pain: "Pain", naus: "Nau&shy;sea", diar: "Diar&shy;rhoea", wind: "Wind" }[x[0]]}</th>`).join("")}</tr></thead><tbody>
+        ${Array.from({ length: ROWS }, (_, r) => `<tr><td class="mir" id="m-${r}-0"></td><td class="mir" id="m-${r}-1"></td><td class="mir" id="m-${r}-2"></td>${SYM.map((x, n) => `<td><input type="text" inputmode="decimal" data-r="${r}" data-c="${4 + n}" aria-label="${x[1]} score, row ${r + 1}"></td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
     </div></form><div class="results" id="s-results" aria-live="polite"></div></div></div>
 
 
@@ -56,6 +59,7 @@
     for (let r = 0; r < ROWS; r++) {
       const o = {};
       COLS.forEach((c, k) => { const v = parse(cell(r, k).value); if (v === undefined) bad.push(`Row ${r + 1}: "${cell(r, k).value.replace(/[<>&"]/g, "")}" is not a number.`); o[c] = v === undefined ? null : v; });
+      const sv = {}; SYM.forEach((x) => { sv[x[0]] = o[x[0]]; delete o[x[0]]; }); o.s = sv;
       rows.push(o);
     }
     const prep = {}; L.PREP.forEach((p) => (prep[p.id] = f["prep_" + p.id].checked));
@@ -83,6 +87,39 @@
       <line id="s-cross" y1="${m.t}" y2="${H - m.b}" stroke="var(--soft)" visibility="hidden"/><text x="${W - m.r}" y="${H}" text-anchor="end">Minutes</text></svg><div class="tip" id="s-tip" hidden></div></div>
       <div class="legend"><span><i style="background:var(--h2)"></i>Hydrogen rise, ppm</span>${r.C.ch4 !== "not measured" && pts.some((p) => p.ch4 !== null) ? '<span><i style="background:var(--ch4)"></i>Methane, ppm</span>' : ""}<span><i class="dash"></i>${thr} ppm rise</span>${r.isSibo ? `<span><i style="background:var(--teal-pale);height:12px;width:14px"></i>First ${S.nacWindow} min</span>` : ""}</div>`, X, W, pts };
   }
+  /* ---- One small graph per symptom, against the same hydrogen and methane trace ----
+     Gases share one ppm scale. The symptom sits in its own lane underneath (shaded 0 to 10), so there is never a second axis. */
+  const SHADE = ["#f4f1fb", "#e9e2f7", "#dcd1f2", "#cebfec", "#bfaee5", "#ae9bdc", "#9a85d1", "#856fc4", "#7058b5", "#5c44a3", "#4a3390"];
+  function symCharts(r, forReport) {
+    const pts = r.series, xMax = Math.max(r.d.duration, 90), vals = pts.flatMap((p) => [p.dH2, p.ch4]).filter((v) => v !== null);
+    const thr = r.isSibo ? S.nacRise : S.carbRise, raw = Math.max(thr * 1.25, ...vals), step = [5, 10, 20, 25, 50, 100, 200].find((s) => raw / s <= 4) || 500, yMax = Math.ceil(raw / step) * step;
+    const yMin = Math.min(0, Math.floor(Math.min(...vals) / step) * step), W = forReport ? 300 : 240, H = forReport ? 118 : 130, m = { l: 30, r: 8, t: 8 }, laneH = forReport ? 18 : 22, gasB = H - laneH - 26;
+    const X = (t) => m.l + (t / xMax) * (W - m.l - m.r), Y = (v) => m.t + ((yMax - v) / (yMax - yMin)) * (gasB - m.t);
+    const path = (k) => pts.filter((p) => p[k] !== null).map((p, i) => (i ? "L" : "M") + X(p.t).toFixed(1) + " " + Y(p[k]).toFixed(1)).join("");
+    const n = (v) => (v === null ? "not entered" : Math.round(v * 10) / 10), ch4 = pts.some((p) => p.ch4 !== null);
+    const panels = SYM.map(function (x) {
+      const k = x[0], v = r.d.sym[k];
+      if (!v) return `<figure class="symc"><figcaption><b>${x[1]}</b><span>Not recorded</span></figcaption></figure>`;
+      const marks = pts.map(function (p, j) {
+        const a = j ? (pts[j - 1].t + p.t) / 2 : 0, b = j < pts.length - 1 ? (p.t + pts[j + 1].t) / 2 : xMax, sc = p.s[k];
+        if (sc === null) return `<rect x="${X(a)}" y="${gasB + 6}" width="${X(b) - X(a)}" height="${laneH}" fill="none" stroke="var(--line)" stroke-dasharray="2 2"/>`;
+        const fill = SHADE[Math.max(0, Math.min(10, Math.round(sc)))], dark = sc >= 6, wide = X(b) - X(a) >= 14;
+        return `<g><title>${x[1]} ${n(sc)} at ${p.t} min. H2 rise ${n(p.dH2)} ppm, CH4 ${n(p.ch4)} ppm</title><rect x="${X(a) + 0.5}" y="${gasB + 6}" width="${Math.max(1, X(b) - X(a) - 1)}" height="${laneH}" fill="${fill}"/>${wide ? `<text x="${(X(a) + X(b)) / 2}" y="${gasB + 6 + laneH / 2 + 4}" text-anchor="middle" style="fill:${dark ? "#fff" : "#1a1f2b"}" font-size="12">${n(sc)}</text>` : ""}</g>`;
+      }).join("");
+      const peakX = X(v.at);
+      return `<figure class="symc"><figcaption><b>${x[1]}</b><span>${v.rise >= S.symptomRise ? "Rose " + n(v.rise) + ", peak " + n(v.peak) + " at " + v.at + " min" : "No clear rise (peak " + n(v.peak) + ")"}</span></figcaption>
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${x[1]}: ${n(v.base)} at baseline, peak ${n(v.peak)} at ${v.at} minutes, when the hydrogen rise was ${n(v.dH2)} ppm${ch4 ? " and methane " + n(pts.find((p) => p.t === v.at).ch4) + " ppm" : ""}.">
+        <line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/><line x1="${m.l}" x2="${W - m.r}" y1="${Y(yMax)}" y2="${Y(yMax)}" stroke="var(--line)"/>
+        <text x="${m.l - 5}" y="${Y(yMax) + 4}" text-anchor="end" font-size="12">${yMax}</text><text x="${m.l - 5}" y="${Y(0) + 4}" text-anchor="end" font-size="12">0</text>
+        <line x1="${m.l}" x2="${W - m.r}" y1="${Y(thr)}" y2="${Y(thr)}" stroke="var(--soft)" stroke-dasharray="4 4"/>
+        ${v.rise >= S.symptomRise ? `<line x1="${peakX}" x2="${peakX}" y1="${m.t}" y2="${gasB + 6 + laneH}" stroke="#4a3390" stroke-width="1.5"/>` : ""}
+        ${ch4 ? `<path d="${path("ch4")}" fill="none" stroke="var(--ch4)" stroke-width="2"/>` : ""}<path d="${path("dH2")}" fill="none" stroke="var(--h2)" stroke-width="2"/>
+        ${marks}<text x="${m.l - 5}" y="${gasB + 6 + laneH / 2 + 4}" text-anchor="end" font-size="12">0–10</text>
+        ${[0, xMax / 2, xMax].map((t) => `<text x="${X(t)}" y="${H - 4}" text-anchor="${t ? (t === xMax ? "end" : "middle") : "start"}" font-size="12">${Math.round(t)}${t === xMax ? " min" : ""}</text>`).join("")}</svg></figure>`;
+    }).join("");
+    if (!SYM.some((x) => r.d.sym[x[0]])) return "";
+    return `<div class="symgrid">${panels}</div><div class="legend"><span><i style="background:var(--h2)"></i>Hydrogen rise, ppm</span>${ch4 ? '<span><i style="background:var(--ch4)"></i>Methane, ppm</span>' : ""}<span><i class="dash"></i>${thr} ppm rise</span><span><i style="background:#856fc4"></i>Symptom score, darker is worse</span><span><i style="background:#4a3390;width:2px"></i>Symptom peak</span></div>`;
+  }
   function hover(ch) {
     const svg = out.querySelector(".chart svg"), tip = $("s-tip"), cross = $("s-cross");
     const hide = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
@@ -103,15 +140,17 @@
     const i = read(), r = i.bad.length ? { ready: false, errors: i.bad } : L.evaluate(i, S);
     $("s-au").hidden = i.analyser.indexOf("hand") !== 0;
     const lactose = i.substrate === "Lactose";
-    $("s-prob").hidden = i.substrate === "Fructose"; $("s-score").hidden = lactose; $("s-own").hidden = !lactose;
+    $("s-prob").hidden = !lactose && ["Lactulose", "Glucose"].indexOf(i.substrate) < 0; $("s-score").hidden = lactose; $("s-own").hidden = !lactose;
     $("s-prob-hint").textContent = lactose ? "The pre-test score is for SIBO. For lactose, enter how likely malabsorption is before the test; this depends heavily on ancestry." : "Tick what applies. The score decides how likely SIBO is before the test, which gives the post-test probability.";
     preOut(i.pa);
     for (let k = 0; k < ROWS; k++) cell(k, 2).disabled = i.analyser === "hand1";
+    /* The symptom table repeats time, H2 and CH4 so each score sits beside its reading */
+    for (let k = 0; k < ROWS; k++) [0, 1, 2].forEach((c) => { const v = cell(k, c).value.trim(); $(`m-${k}-${c}`).textContent = c === 2 && i.analyser === "hand1" ? "" : v; });
     $("s-copy").disabled = !r.ready; last = r.ready ? { i, r } : null;
     if (!r.ready) { out.innerHTML = `<div class="wait"><ul>${r.errors.map((e) => `<li>${e}</li>`).join("")}</ul></div>`; peek(r.errors[0]); return; }
     const ch = chart(r), flags = r.flags.filter((f) => f.level === "flag"), infos = r.flags.filter((f) => f.level === "info"), oks = r.flags.filter((f) => f.level === "ok"), row = r.row ? REF.patterns[r.row - 1] : null, n = edited();
     out.innerHTML = `
-      <section class="verdict"><h3>${r.pattern}</h3><p>${r.concordance}.</p>${r.borderline ? `<p>BSG/AGIP borderline: the rise is first reached between ${S.agipBorder} and ${S.agipWindow} minutes. Use clinical judgement or MDT, and consider a glucose test.</p>` : ""}${ch.html}</section>
+      <section class="verdict"><h3>${r.pattern}</h3><p>${r.concordance}.</p>${r.borderline ? `<p>BSG/AGIP borderline: the rise is first reached between ${S.agipBorder} and ${S.agipWindow} minutes. Use clinical judgement or MDT, and consider a glucose test.</p>` : ""}${ch.html}${symCharts(r) ? `<h4 class="symtitle">Each symptom against hydrogen and methane</h4><p class="hint" style="margin:0 0 8px">The lines are the gases; the shaded lane is the symptom score at each sample. Hover or tap a cell for the values.</p>${symCharts(r)}` : ""}</section>
       ${r.invalid ? `<section class="flag red"><h4>Check the test before using the result</h4><p>${REF.patterns[7][5]} ${REF.patterns[7][6]}</p></section>` : ""}
       ${n ? `<section class="flag amber"><h4>${n} threshold${n > 1 ? "s" : ""} changed from the default</h4><p>See the Thresholds tab.</p></section>` : ""}
       ${flags.map((f) => `<section class="flag amber"><h4>${f.name}</h4><p>${f.text}</p></section>`).join("")}
@@ -172,7 +211,7 @@
 
   page.querySelector(".subtabs").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (b) show(b.dataset.view); });
   form.addEventListener("input", function (e) {
-    if (e.target.name === "substrate") form.elements.dose.value = { Lactulose: 10, Glucose: 75, Lactose: 25, Fructose: 25 }[e.target.value];
+    if (e.target.name === "substrate") form.elements.dose.value = L.SUBSTRATES.find((x) => x[0] === e.target.value)[1];
     render();
   });
   /* Enter moves down the column, like a spreadsheet */
@@ -193,7 +232,7 @@
     const x = L.EXAMPLES.find((y) => y.id === b.dataset.ex), f = form.elements;
     blank(); f.substrate.value = x.substrate; f.dose.value = x.dose; f.analyser.value = x.analyser;
     (x.pre || []).forEach((id) => (f["pre_" + id].checked = true)); f.ownPct.value = x.ownPct || "";
-    setRows(x.rows); exMenu(false); exBtn.focus(); render(); App.toast(x.label + " example loaded. Not a real patient.");
+    setRows(x.rows.map((a) => a.slice(0, 4).concat(a[4] || []))); exMenu(false); exBtn.focus(); render(); App.toast(x.label + " example loaded. Not a real patient.");
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !exList.hidden) { exMenu(false); exBtn.focus(); } });
   document.addEventListener("click", (e) => { if (!exList.hidden && !e.target.closest(".exmenu")) exMenu(false); });
@@ -208,5 +247,5 @@
   $("s-defaults").addEventListener("click", function () { S = L.defaults(); try { localStorage.removeItem(STORE); } catch (e) { /* fine */ } renderSettings(); render(); App.toast("Defaults restored"); });
 
   blank(); renderSettings();
-  window.SiboPage = { render, reportChart: (r) => chart(r, true).html.replace(/ id="s-(cross|tip)"/g, "") };
+  window.SiboPage = { render, reportChart: (r) => chart(r, true).html.replace(/ id="s-(cross|tip)"/g, ""), reportSymptoms: (r) => symCharts(r, true) };
 })();

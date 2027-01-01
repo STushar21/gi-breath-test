@@ -16,3 +16,5 @@ The owner is a gastroenterology clinician with no coding experience. Explain in 
 - Wide windows (1100 px wide and 640 px tall or more) use the fit-to-screen layout at the end of `css/styles.css`: the page never scrolls; two form panels (`<div class="fcol">` inside the form) and a results panel 1.3 times as wide, each scrolling inside. Smaller windows and phones use the normal layout, where `.fcol` does nothing. A new form needs its sections split into two `.fcol` divs (the IBD and Dysphagia builder does this itself).
 - Check phone width (390 px) and dark mode after layout changes.
 - Wording: British English, sentence case, short.
+- Breath readings rows are `{t, h2, ch4, co2, s: {bloat, pain, naus, diar, wind}}` (`SiboLogic.SYMPTOMS`). Worked-example rows are `[t, h2, ch4, co2, [five scores]]`, converted with `SiboLogic.row`. Per-symptom results are in `r.d.sym`. Symptom graphs: `symCharts` in sibo-page.js (gases on one ppm scale, symptom in its own shaded lane: never a second axis).
+- Substrates and default doses are in `SiboLogic.SUBSTRATES`; `NO_GUIDE` holds the warning for sorbitol and inulin.

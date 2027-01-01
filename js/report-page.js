@@ -63,6 +63,7 @@
       if (b.type === "facts") return `<section>${h}<table class="r-grid r-facts"><tbody>${b.rows.map((a) => `<tr><th scope="row">${esc(a[0])}</th>${cell(a[1], 1)}</tr>`).join("")}</tbody></table></section>`;
       if (b.type === "table") return `<section>${h}<table class="r-grid"><thead><tr>${b.head.map((t) => `<th scope="col">${esc(t)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map(cell).join("")}</tr>`).join("")}</tbody></table></section>`;
       if (b.type === "chart") return window.SiboPage ? `<section class="r-chart">${window.SiboPage.reportChart(data.r)}</section>` : "";
+      if (b.type === "symptoms") return window.SiboPage && window.SiboPage.reportSymptoms ? `<section class="r-symptoms">${window.SiboPage.reportSymptoms(data.r)}</section>` : "";
       return `<p class="r-small">${esc(b.text)}</p>`;
     };
     const join = (a) => a.filter(Boolean).join(", ");

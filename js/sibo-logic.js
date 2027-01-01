@@ -53,9 +53,21 @@
     mail: "Mail-in kit (lab analysed)"
   };
 
+  /* Each symptom is scored 0 to 10 at every sample (European 2022 lists these for carbohydrate intolerance) */
+  const SYMPTOMS = [["bloat", "Bloating"], ["pain", "Abdominal pain"], ["naus", "Nausea"], ["diar", "Diarrhoea"], ["wind", "Wind or gas"]];
+  /* Substrates, with the usual adult dose. Sorbitol and inulin have no guideline cut-off for malabsorption */
+  const SUBSTRATES = [["Lactulose", 10], ["Glucose", 75], ["Lactose", 25], ["Fructose", 25], ["Sorbitol", 10], ["Inulin", 5]];
+  const NO_GUIDE = { Sorbitol: "Sorbitol: the European 2022 guideline found too little evidence to support its clinical use in adults, so there is no validated cut-off. The carbohydrate rule is applied as a local convention.",
+    Inulin: "Inulin: the European 2022 guideline uses 5 g with a meal to measure oro-caecal transit time. There is no validated cut-off for fructan malabsorption, so the carbohydrate rule is applied as a local convention." };
+  const symVals = (r) => SYMPTOMS.map((x) => (r.s ? r.s[x[0]] : null));
+
+  /* A worked-example row: [time, H2, CH4, CO2, [bloating, pain, nausea, diarrhoea, wind]] */
+  function toRow(a) { const s = {}; SYMPTOMS.forEach((x, k) => (s[x[0]] = a[4] && a[4][k] !== undefined ? a[4][k] : null)); return { t: a[0], h2: a[1], ch4: a[2] === undefined ? null : a[2], co2: a[3] === undefined ? null : a[3], s: s }; }
+
   const EXAMPLE = {
     substrate: "Lactulose", dose: 10, analyser: "bench", correct: true,
-    rows: [[0,6,3,5.2,1],[15,7,3,5.2,1],[30,9,4,5.2,2],[45,12,4,5.2,3],[60,18,5,5.2,3],[75,26,5,5.2,5],[90,31,6,5.2,6],[105,28,5,5.2,5],[120,40,5,5.2,6],[135,55,6,5.2,7],[150,62,6,5.2,7],[165,58,5,5.2,6],[180,50,5,5.2,5]]
+    rows: [[0,6,3,5.2,[1,1,0,0,1]],[15,7,3,5.2,[1,1,0,0,1]],[30,9,4,5.2,[2,1,0,0,2]],[45,12,4,5.2,[3,2,1,0,2]],[60,18,5,5.2,[3,2,1,0,3]],[75,26,5,5.2,[5,3,1,0,4]],[90,31,6,5.2,[6,4,2,0,5]],[105,28,5,5.2,[5,4,1,0,5]],
+      [120,40,5,5.2,[6,4,1,1,6]],[135,55,6,5.2,[7,5,2,1,7]],[150,62,6,5.2,[7,5,2,1,7]],[165,58,5,5.2,[6,4,1,1,6]],[180,50,5,5.2,[5,3,1,1,5]]]
   };
 
   /* One worked example per substrate, for teaching. None is a real patient. pre = the "Before the test" ticks. */
@@ -64,13 +76,19 @@
       substrate: "Lactulose", dose: 10, analyser: "bench", pre: ["malabs", "bloating", "ppi"], rows: EXAMPLE.rows },
     { id: "glucose", label: "Glucose", what: "Early hydrogen rise after small-bowel resection, high pre-test score",
       substrate: "Glucose", dose: 75, analyser: "bench", pre: ["motility", "resection", "age65"],
-      rows: [[0,4,2,5.1,1],[15,9,2,5.0,2],[30,21,3,5.2,3],[45,38,3,5.1,4],[60,44,3,5.0,5],[75,36,3,5.1,4],[90,27,3,5.2,3],[105,18,2,5.0,2],[120,12,2,5.1,1]] },
+      rows: [[0,4,2,5.1,[1,0,0,0,1]],[15,9,2,5.0,[2,1,0,0,1]],[30,21,3,5.2,[3,2,1,0,2]],[45,38,3,5.1,[4,3,1,1,3]],[60,44,3,5.0,[5,3,2,1,4]],[75,36,3,5.1,[4,3,1,1,3]],[90,27,3,5.2,[3,2,1,0,2]],[105,18,2,5.0,[2,1,0,0,2]],[120,12,2,5.1,[1,1,0,0,1]]] },
     { id: "lactose", label: "Lactose", what: "Late hydrogen rise with symptoms: lactose malabsorption",
       substrate: "Lactose", dose: 25, analyser: "bench", ownPct: 30,
-      rows: [[0,3,2,5.1,0],[15,3,2,5.0,0],[30,4,2,5.0,0],[45,4,2,5.1,0],[60,6,2,5.2,1],[75,9,3,5.0,1],[90,14,3,5.1,2],[120,32,3,5.0,4],[150,48,4,5.1,6],[180,52,4,5.2,6]] },
+      rows: [[0,3,2,5.1,[0,0,0,0,0]],[15,3,2,5.0,[0,0,0,0,0]],[30,4,2,5.0,[0,0,0,0,0]],[45,4,2,5.1,[0,0,0,0,1]],[60,6,2,5.2,[1,0,0,0,1]],[75,9,3,5.0,[1,1,0,0,2]],[90,14,3,5.1,[2,1,0,1,3]],[120,32,3,5.0,[4,3,1,3,5]],[150,48,4,5.1,[6,4,1,5,6]],[180,52,4,5.2,[6,4,1,5,6]]] },
     { id: "fructose", label: "Fructose", what: "Hydrogen rise that stays under the cut-off: negative",
       substrate: "Fructose", dose: 25, analyser: "bench",
-      rows: [[0,5,3,5.0,0],[15,5,3,5.1,0],[30,6,3,5.1,0],[45,7,3,5.0,0],[60,9,3,5.0,1],[75,11,4,5.1,1],[90,13,4,5.2,1],[120,16,4,5.1,1],[150,14,4,5.0,1],[180,11,3,5.1,0]] }
+      rows: [[0,5,3,5.0,[0,0,0,0,0]],[15,5,3,5.1,[0,0,0,0,0]],[30,6,3,5.1,[0,0,0,0,0]],[45,7,3,5.0,[0,0,0,0,0]],[60,9,3,5.0,[1,0,0,0,1]],[75,11,4,5.1,[1,0,0,0,1]],[90,13,4,5.2,[1,1,0,0,1]],[120,16,4,5.1,[1,1,0,0,1]],[150,14,4,5.0,[1,0,0,0,1]],[180,11,3,5.1,[0,0,0,0,0]]] },
+    { id: "sorbitol", label: "Sorbitol", what: "Hydrogen rise with bloating and diarrhoea: sorbitol malabsorption pattern",
+      substrate: "Sorbitol", dose: 10, analyser: "bench",
+      rows: [[0,4,2,5.1,[0,0,0,0,0]],[15,4,2,5.1,[0,0,0,0,0]],[30,5,2,5.0,[0,0,0,0,0]],[60,9,2,5.1,[1,1,0,0,1]],[90,18,3,5.0,[3,2,0,1,3]],[120,29,3,5.2,[5,3,1,4,5]],[150,34,3,5.1,[5,3,1,5,5]],[180,27,3,5.0,[4,2,0,3,4]]] },
+    { id: "inulin", label: "Inulin", what: "Slow, late hydrogen rise with wind: fermentation in the colon",
+      substrate: "Inulin", dose: 5, analyser: "bench",
+      rows: [[0,6,4,5.0,[0,0,0,0,0]],[15,6,4,5.0,[0,0,0,0,0]],[30,6,4,5.1,[0,0,0,0,0]],[60,7,4,5.0,[0,0,0,0,0]],[90,10,5,5.1,[1,0,0,0,1]],[120,17,5,5.0,[1,0,0,0,2]],[150,26,6,5.1,[2,1,0,0,3]],[180,31,6,5.2,[2,1,0,0,4]]] }
   ];
 
   const has = (v) => v !== null && v !== undefined && !isNaN(v);
@@ -79,7 +97,7 @@
   const num = (v) => String(Math.round(v * 10) / 10);
 
   function evaluate(i, S) {
-    const rows = i.rows.filter((r) => has(r.h2) || has(r.ch4) || has(r.co2) || has(r.sym));
+    const rows = i.rows.filter((r) => has(r.h2) || has(r.ch4) || has(r.co2) || symVals(r).some(has));
     const errors = [];
     if (!rows.length) return { ready: false, errors: ["Enter the breath readings, or load the example trace."] };
     if (rows.some((r) => !has(r.t))) errors.push("Every row with a reading needs a time.");
@@ -88,8 +106,8 @@
       for (let k = 1; k < rows.length; k++) if (rows[k].t <= rows[k - 1].t) { errors.push("Times must increase from row to row."); break; }
     }
     if (!has(rows[0].h2)) errors.push("Enter a baseline hydrogen reading at time 0.");
-    if (rows.some((r) => [r.h2, r.ch4, r.co2, r.sym].some((v) => has(v) && v < 0))) errors.push("Readings can't be negative.");
-    if (rows.some((r) => has(r.sym) && r.sym > 10)) errors.push("Symptom scores run from 0 to 10.");
+    if (rows.some((r) => [r.h2, r.ch4, r.co2].concat(symVals(r)).some((v) => has(v) && v < 0))) errors.push("Readings can't be negative.");
+    if (rows.some((r) => symVals(r).some((v) => has(v) && v > 10))) errors.push("Symptom scores run from 0 to 10.");
     if (rows.filter((r) => has(r.h2)).length < 2) errors.push("Enter at least one hydrogen reading after baseline.");
     if (errors.length) return { ready: false, errors: errors };
 
@@ -103,7 +121,8 @@
     const base = {};
     const series = rows.map(function (r) {
       const corrected = has(r.h2) ? (i.correct && has(r.co2) && r.co2 > 0 ? (r.h2 * S.co2Ref) / r.co2 : r.h2) : null;
-      return { t: r.t, h2: r.h2, ch4: ch4Measured && has(r.ch4) ? r.ch4 : null, co2: r.co2, sym: r.sym, h2c: corrected };
+      const sv = {}; SYMPTOMS.forEach((x) => (sv[x[0]] = r.s && has(r.s[x[0]]) ? r.s[x[0]] : null));
+      return { t: r.t, h2: r.h2, ch4: ch4Measured && has(r.ch4) ? r.ch4 : null, co2: r.co2, s: sv, h2c: corrected };
     });
     base.h2 = series[0].h2c; base.ch4 = series[0].ch4;
     series.forEach(function (r) {
@@ -125,8 +144,16 @@
     const first = series.find((r) => has(r.dH2) && r.dH2 >= S.nacRise);
     d.firstNac = first ? first.t : null;
     /* DIFFERS FROM WORKBOOK (2): no baseline symptom score means "not recorded", not zero. */
-    const syms = series.filter((r) => has(r.sym)).map((r) => r.sym);
-    d.symptom = has(series[0].sym) && syms.length > 1 ? max(syms) - series[0].sym : null;
+    /* Each symptom: baseline, peak, when it peaked and what the gases were doing then */
+    d.sym = {};
+    SYMPTOMS.forEach(function (x) {
+      const k = x[0], pts = series.filter((r) => has(r.s[k]));
+      if (!has(series[0].s[k]) || pts.length < 2) { d.sym[k] = null; return; }
+      const top = pts.reduce((a, b) => (b.s[k] > a.s[k] ? b : a));
+      d.sym[k] = { base: series[0].s[k], peak: top.s[k], at: top.t, rise: top.s[k] - series[0].s[k], dH2: top.dH2, dCH4: top.dCH4 };
+    });
+    const rec = SYMPTOMS.filter((x) => d.sym[x[0]]);
+    d.symptom = rec.length ? max(rec.map((x) => d.sym[x[0]].rise)) : null;
 
     const pn = (ok) => (ok ? "POSITIVE" : "negative");
     const C = {
@@ -182,11 +209,13 @@
     if (!i.correct && hand) flag("CO2 and sample quality", true, "Hand-held sample without CO2 correction: dilution can under-read.");
     else flag("CO2 and sample quality", co2s.length > 0 && Math.min.apply(null, co2s) < S.co2Min, "CO2 below " + S.co2Min + "% in at least one sample: poor end-expiratory sample.");
     const provoked = d.symptom !== null && d.symptom >= S.symptomRise;
-    const symptomText = d.symptom === null ? "Not recorded. Enter a baseline score and at least one later score."
-      : provoked ? "Symptoms provoked (rise of " + num(d.symptom) + " points). Supports clinical relevance of a positive trace."
-      : "No clear symptom provocation (rise of " + num(d.symptom) + " points).";
+    const up = SYMPTOMS.filter((x) => d.sym[x[0]] && d.sym[x[0]].rise >= S.symptomRise).map((x) => x[1].toLowerCase() + " (rise of " + num(d.sym[x[0]].rise) + ", peak " + num(d.sym[x[0]].peak) + " at " + d.sym[x[0]].at + " min)");
+    const symptomText = d.symptom === null ? "Not recorded. Enter a baseline score and at least one later score for a symptom."
+      : provoked ? "Provoked: " + up.join("; ") + ". Supports clinical relevance of a positive trace."
+      : "No clear symptom provocation (largest rise " + num(d.symptom) + (d.symptom === 1 ? " point)." : " points).");
     F.push({ name: "Symptom provocation", level: "info", text: symptomText });
     F.push({ name: "Order of testing", level: SIBO ? "ok" : "info", text: SIBO ? "ok" : "Exclude SIBO first. It inflates carbohydrate malabsorption results." });
+    F.push({ name: "Guideline cut-off", level: NO_GUIDE[i.substrate] ? "info" : "ok", text: NO_GUIDE[i.substrate] || "ok" });
 
     /* Closest row of the Interpretation_Table combined patterns (author-proposed, unvalidated) */
     let row = null;
@@ -210,7 +239,7 @@
       ["Ledochowski [V]", "H2 rise ≥" + S.ledRise + " within " + S.ledWindow + " min, lactulose only", r.C.led],
       ["European early rise [V]", "H2 rise ≥" + S.euRise + ", lactulose by " + S.euWindow + " min, glucose by " + S.nacWindow + " min", r.C.eu],
       ["Local laboratory", "H2 rise ≥" + S.localRise + " within " + S.localWindow + " min", r.C.local],
-      ["Carbohydrate malabsorption", "H2 or CH4 rise ≥" + S.carbRise + " at any time, lactose or fructose only", r.C.carb]
+      ["Carbohydrate malabsorption", "H2 or CH4 rise ≥" + S.carbRise + " at any time, carbohydrate tests only", r.C.carb]
     ];
   }
 
@@ -254,7 +283,7 @@
     const pre = lactose ? (has(i.ownPct) && i.ownPct >= 1 && i.ownPct <= 99 ? i.ownPct : null) : preFromScore(i.pa, S);
     const glucose = i.substrate === "Glucose", surgery = !lactose && !!(i.pre && i.pre.resection);
     const setFor = (rise) => (!glucose ? "lactulose" : surgery ? "glucoseSurgery" : rise >= 20 ? "glucose20" : "glucoseLow");
-    const why = { borderline: "No accuracy figure was found for a borderline result.", ch4: "Methane points to IMO, which has no separate reference test, so no reliable figure exists.", nm: "Methane was not measured.", fructose: "No accepted reference test for fructose malabsorption was found." };
+    const why = { borderline: "No accuracy figure was found for a borderline result.", ch4: "Methane points to IMO, which has no separate reference test, so no reliable figure exists.", nm: "Methane was not measured.", fructose: "No accepted reference test for " + i.substrate.toLowerCase() + " malabsorption was found." };
     const specs = {
       agip: [0, r.C.agip === "POSITIVE (alt)" ? setFor(S.agipAltRise) : setFor(S.agipRise)], nac: [1, setFor(S.nacRise)], ch4: [2, null], led: [3, setFor(S.ledRise)],
       eu: [4, setFor(S.euRise)], local: [5, setFor(S.localRise)], carb: [6, i.substrate === "Lactose" ? "lactose" : null]
@@ -305,6 +334,8 @@
     L.push(r.concordance, "", "EACH CRITERION");
     criteriaRows(r, S).forEach((c) => { if (c[2] !== "n/a") L.push("- " + c[0] + " (" + c[1] + "): " + c[2]); });
     L.push("", "Symptoms: " + r.symptomText);
+    SYMPTOMS.forEach((x) => { const v = r.d.sym[x[0]]; if (v) L.push("- " + x[1] + ": " + num(v.base) + " at baseline, peak " + num(v.peak) + " at " + v.at + " min" + (has(v.dH2) ? " (H2 rise " + one(v.dH2) + " ppm then)" : "")); });
+    if (NO_GUIDE[i.substrate]) L.push("", NO_GUIDE[i.substrate]);
     const fl = r.flags.filter((f) => f.level === "flag");
     L.push("", "PITFALL FLAGS: " + (fl.length || "none"));
     fl.forEach((f) => L.push("- " + f.name + ": " + f.text));
@@ -314,6 +345,6 @@
     return L.join("\n");
   }
 
-  const api = { SETTINGS, defaults, PREP, ANALYSERS, EXAMPLE, EXAMPLES, PRETEST, evaluate, criteriaRows, preTest, preFromScore, summary, ACCURACY, GROUPS, bayes, postTest, pctText };
+  const api = { SETTINGS, defaults, PREP, ANALYSERS, EXAMPLE, EXAMPLES, SYMPTOMS, SUBSTRATES, NO_GUIDE, row: toRow, PRETEST, evaluate, criteriaRows, preTest, preFromScore, summary, ACCURACY, GROUPS, bayes, postTest, pctText };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.SiboLogic = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -178,7 +178,7 @@ details[open] > summary { margin-bottom: 10px; }
 .subtabs button:focus-visible { outline-offset: -3px; }
 .series { width: 100%; border-collapse: separate; border-spacing: 4px; margin: 0 -4px; width: calc(100% + 8px); }
 .series th { font-size: .8125rem; font-weight: 600; color: var(--soft); text-align: center; line-height: 1.2; vertical-align: bottom; padding: 0 0 2px; }
-.series input { text-align: center; padding: 4px 2px; min-height: 42px; font-variant-numeric: tabular-nums; }
+.series input { text-align: center; padding: 4px 1px; min-height: 42px; font-variant-numeric: tabular-nums; }
 .series .t { background: transparent; font-weight: 600; }
 .series input:disabled { opacity: .35; }
 .chart { margin-top: 14px; position: relative; }
@@ -368,6 +368,10 @@ body.reporting { overflow: hidden; }
 .sheet .r-pairs tbody th { width: 19%; } .sheet .r-pairs tbody td { width: 31%; }
 .sheet .r-grid .pos { font-weight: 700; } .sheet .r-grid .nw { white-space: nowrap; }
 .sheet .chart { margin: 0; } .sheet .legend { font-size: .9em; }
+.sheet .r-symptoms .symgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; }
+.sheet .r-symptoms .symc figcaption { font-size: .85em; }
+.sheet .r-symptoms .legend { margin-top: 4px; }
+.sheet section.r-symptoms { break-inside: auto; } .sheet .r-symptoms .symc { break-inside: avoid; }
 .sheet .r-small { color: var(--soft); font-size: .85em; margin-top: 10px; }
 .sheet footer { margin-top: 20px; break-inside: avoid; }
 .sheet .r-sign { display: grid; grid-template-columns: 1.4fr 1fr .7fr; gap: 24px; }
@@ -385,9 +389,25 @@ body.reporting { overflow: hidden; }
   .sheet .r-lh { flex-direction: row; } .sheet .r-addr { text-align: right; } .sheet .r-title { flex-direction: row; }
   .sheet .r-who { grid-template-columns: 1fr 1fr; gap: 28px; } .sheet .r-sign { grid-template-columns: 1.4fr 1fr .7fr; gap: 24px; }
   .sheet.doctor section { margin-top: 6px; } .sheet.doctor .r-who { margin-top: 8px; } .sheet.doctor footer { margin-top: 14px; } .sheet.doctor .r-grid th, .sheet.doctor .r-grid td { padding: 2.5px 7px; }
-  .sheet .r-chart .chart svg { max-height: 72px; } .sheet.doctor .r-small { margin-top: 6px; }
+  .sheet .r-chart .chart svg { max-height: 120px; } .sheet.doctor .r-small { margin-top: 6px; }
   .sheet.doctor .r-kv th, .sheet.doctor .r-kv td { padding: 1.5px 0; } .sheet.doctor .r-head { padding: 7px 14px; } .sheet.doctor .r-lh { padding-bottom: 8px; }
   .sheet.doctor .r-title { margin-top: 9px; } .sheet .r-sign > div { min-height: 30px; } .sheet.doctor h3 { margin-bottom: 3px; }
   .sheet.patient section { margin-top: 10px; } .sheet.patient .r-lh, .sheet.patient .r-who, .sheet.patient footer { font-size: 10pt; } .sheet.patient .r-title { margin-top: 10px; }
   .sheet .ghost { display: none; }
+  .sheet .r-symptoms .symgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sheet .r-symptoms .symc svg { max-height: 118px; }
 }
+
+/* Readings table with five symptom columns, and the symptom graphs */
+.series-wrap { overflow-x: auto; }
+.series th.symhead { border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.series th.sym { font-weight: 500; }
+.symgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+.symc { margin: 0; }
+.symc figcaption { display: flex; flex-direction: column; font-size: .875rem; line-height: 1.3; margin-bottom: 4px; }
+.symc figcaption span { color: var(--soft); }
+.symc svg { width: 100%; height: auto; display: block; font-family: inherit; }
+.symc svg text { fill: var(--soft); }
+.app .series input { padding: 2px 1px; }
+.symtab td.mir { text-align: center; color: var(--soft); font-variant-numeric: tabular-nums; font-size: .9375rem; min-width: 2.4em; }
+.symtab tr:has(td.mir:first-child:empty) input { opacity: .55; }
+.verdict .symtitle { margin: 18px 0 4px; font-size: 1rem; }

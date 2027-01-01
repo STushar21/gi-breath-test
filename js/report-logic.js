@@ -44,6 +44,7 @@
   const OUTCOMES = { positive: "Positive", methane: "Raised methane", negative: "Negative", unclear: "Unclear", repeat: "Needs repeating" };
 
   function siboPatient(i, r, S, o) {
+    const what = { Lactose: "lactose, a natural sugar found in milk", Fructose: "fructose, a natural sugar found in fruit and honey", Sorbitol: "sorbitol, a sugar found in some fruits and in sugar-free sweets and gum", Inulin: "inulin, a type of fibre found in some vegetables and cereals" }[i.substrate] || i.substrate.toLowerCase();
     const sugar = i.substrate.toLowerCase(), k = o.outcome, ch4 = r.C.ch4 === "POSITIVE", b = [];
     const headline = { positive: "Your breath test was positive", methane: "Your breath test showed raised methane", negative: "Your breath test was negative", unclear: "Your breath test result was unclear", repeat: "Your breath test needs to be repeated" }[k];
     b.push({ type: "headline", text: headline });
@@ -56,8 +57,8 @@
       repeat: ["We could not get a reliable answer from this test. It does not tell us whether you have too many bacteria in your small bowel."]
     }[k];
     else mean = {
-      positive: ["This suggests your body has difficulty absorbing " + sugar + ", a natural sugar found in some foods.", "Other gut conditions can also cause this result. Your doctor will look at it alongside your symptoms."],
-      negative: ["The test did not show difficulty absorbing " + sugar + ", a natural sugar found in some foods."],
+      positive: ["This suggests your body has difficulty absorbing " + what + ".", "Other gut conditions can also cause this result. Your doctor will look at it alongside your symptoms."],
+      negative: ["The test did not show difficulty absorbing " + what + "."],
       unclear: ["The result was not clearly positive or negative. Your doctor will decide whether another test would help."],
       repeat: ["We could not get a reliable answer from this test."]
     }[k] || ["Your doctor will explain this result."];
@@ -72,7 +73,7 @@
     }
     b.push({ type: "text", title: "What this means", text: mean });
     b.push({ type: "next", title: "What happens next", text: o.next });
-    b.push({ type: "text", title: "About the test", text: ["You had a drink containing " + sugar + " and then breathed into a device several times. Bacteria in the bowel turn the sugar into gas, which can be measured in your breath."] });
+    b.push({ type: "text", title: "About the test", text: ["You had a drink containing " + sugar + " and then breathed into a device several times. Bacteria in the bowel can turn it into gas, which can be measured in your breath."] });
     b.push({ type: "list", title: "Until then", items: ["Don't start antibiotics, supplements or a strict diet because of this result unless your doctor advises it.", "See your GP soon if you have bleeding from your bottom, black poo, weight loss you can't explain, or symptoms that are getting worse.", "Call 999 or go to A&E for sudden, severe tummy pain or heavy bleeding."] });
     return { title: "Your breath test result", audience: "patient", dateLabel: "Date of test", blocks: b };
   }
@@ -94,6 +95,7 @@
       : "Does not exclude overgrowth. Interpret with symptoms and pre-test probability.";
     const agree = r.isSibo ? " " + r.nPos + " of " + r.nApp + " applicable hydrogen criteria are positive" + (r.nPos && r.nPos < r.nApp ? ", so they disagree." : ".") : "";
     b.push({ type: "headline", text: siboConclusion(r, S, o.acceptAlt), sub: sub + agree });
+    if (L.NO_GUIDE[i.substrate]) b.push({ type: "alert", title: "No guideline cut-off for " + i.substrate.toLowerCase(), text: [L.NO_GUIDE[i.substrate]] });
     if (r.invalid) b.push({ type: "alert", title: "Test quality may make this result unreliable", text: ["Consider repeating the test before acting on it. See test quality below."] });
     const WORD = { POSITIVE: "Positive", "POSITIVE (alt)": "Positive (alternative)", BORDERLINE: "Borderline", negative: "Negative", "not measured": "Not measured" };
     /* Pre-test and post-test probability */
@@ -115,6 +117,14 @@
       }) });
     if (withPost) b.push({ type: "small", text: "Before the test: " + pc(pt.pre) + " for every row. Each applies pooled accuracy figures (" + (i.substrate === "Lactose" ? "Marton 2012 [V]" : "Losurdo 2020") + ") to that result, with the 95% range. Guidelines don't publish these. Don't combine the rows: they read the same breath samples." + (pt.anyUnclear ? " Where the likelihood ratio range includes 1, the result may not change the probability at all." : "") + (r.invalid ? " The test quality problem may make these figures invalid." : "") });
     b.push({ type: "chart" });
+    /* Each symptom against the gases: a table for the text copy, small graphs on paper */
+    const SY = L.SYMPTOMS.filter((x) => r.d.sym[x[0]]), nn = (v) => (v === null || v === undefined ? "–" : String(Math.round(v * 10) / 10));
+    if (SY.length) {
+      b.push({ type: "symptoms" });
+      b.push({ type: "table", title: "Symptoms against hydrogen and methane", head: ["Symptom", "Baseline", "Peak", "At (min)", "H2 rise then", "Rise"],
+        line: (a) => a[0] + ": " + a[1] + " at baseline, peak " + a[2] + " at " + a[3] + " min, H2 rise " + a[4] + " ppm then, rise " + a[5],
+        rows: SY.map((x) => { const v = r.d.sym[x[0]]; return [x[1], nn(v.base), nn(v.peak), String(v.at), nn(v.dH2) + " ppm", nn(v.rise) + (v.rise >= S.symptomRise ? ", provoked" : "")]; }) });
+    }
     b.push({ type: "facts", pairs: true, title: "Test details", rows: [
       ["Substrate", i.substrate + (i.dose === null ? ", dose not recorded" : " " + i.dose + " g")],
       ["Analyser", L.ANALYSERS[i.analyser]],
@@ -146,7 +156,7 @@
     if (o.dateText) L.push(rep.dateLabel + ": " + o.dateText);
     L.push(o.reviewed ? "Reviewed by a clinician" : "NOT YET REVIEWED BY A CLINICIAN");
     rep.blocks.forEach(function (b) {
-      if (b.type === "chart") return;
+      if (b.type === "chart" || b.type === "symptoms") return;
       L.push("");
       if (b.type === "headline") { L.push(b.text.toUpperCase()); if (b.sub) L.push(b.sub); return; }
       if (b.title) L.push(b.title.toUpperCase());

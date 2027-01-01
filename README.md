@@ -95,3 +95,9 @@ Every report uses the same letterhead layout: the site name and logo top left, y
 - **Report heading** (in the report window): department, hospital, address, phone, email and clinical lead. Filled in once and remembered on this device.
 - **Patient details** (name, date of birth, NHS number, hospital number) and **clinician details** are typed in for each report. They are never saved: they disappear when you close the report window.
 - Sign and date the printed copy by pen.
+
+## Symptoms and substrates
+
+- Five symptoms are scored 0 to 10 at every sample: bloating, abdominal pain, nausea, diarrhoea, and wind or gas. Each one gets its own small graph against the hydrogen and methane trace, on screen and in the doctor report, with a table of baseline, peak, time of peak and the hydrogen rise at that moment.
+- A symptom counts as provoked when it rises by the symptom threshold (default 2 points) from its baseline.
+- Substrates: lactulose, glucose, lactose, fructose, sorbitol (default 10 g) and inulin (default 5 g). Sorbitol and inulin have no guideline cut-off for malabsorption, so the carbohydrate rule (20 ppm rise) is used as a local convention, and the report says so.

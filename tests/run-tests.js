@@ -3,7 +3,7 @@ const S = require("../js/sibo-logic.js");
 let pass = 0, fail = 0;
 const is = (name, got, want) => { if (got === want) pass++; else { fail++; console.log("FAILED: " + name + "\n   expected " + want + "\n   got      " + got); } };
 const okPrep = {}; S.PREP.forEach((p) => (okPrep[p.id] = true));
-const D = S.defaults(), rows = (a) => a.map((r) => ({ t: r[0], h2: r[1], ch4: r[2] === undefined ? null : r[2], co2: r[3] === undefined ? null : r[3], sym: r[4] === undefined ? null : r[4] }));
+const D = S.defaults(), rows = (a) => a.map((r) => ({ t: r[0], h2: r[1], ch4: r[2] === undefined ? null : r[2], co2: r[3] === undefined ? null : r[3], s: { bloat: r[4] === undefined ? null : r[4] } }));
 const sibo = (a, o) => S.evaluate(Object.assign({ substrate: "Lactulose", dose: 10, analyser: "bench", correct: true, prep: okPrep, rows: rows(a) }, o), D);
 const ex = sibo(S.EXAMPLE.rows);
 is("example pattern", ex.pattern, "Hydrogen-predominant SIBO pattern (NAC)"); is("example count", ex.nPos + "/" + ex.nApp, "4/5"); is("example AGIP", ex.C.agip, "POSITIVE (alt)"); is("example peak", ex.d.peak.toFixed(2), "53.85"); is("example first 20 ppm", ex.d.firstNac, 90);
@@ -47,12 +47,20 @@ const dr = (x, o) => R.toText(R.siboDoctor(Object.assign({ pa: LOW, pre: {}, own
 is("report: shows before and after", /Chance before the test: About 12%, from the low score band/.test(dr(exi)) && /before 12%, after 15% \(10–23%\)/.test(dr(exi)), true);
 is("report: pre-test score included", /Pre-test score: 4 points, intermediate/.test(dr(exi, { pa: S.preTest({ malabs: true, bloating: true, ppi: true }, false) })), true);
 is("report: says when no chance chosen", /not calculated/i.test(dr(exi, { pa: null })), true);
-/* ---- The four examples ---- */
+/* ---- Five symptoms, scored separately ---- */
+const sx = S.evaluate({ substrate: "Lactose", dose: 25, analyser: "bench", correct: true, prep: {}, pre: {}, rows: [[0,3,2,5,[0,1,0,0,0]],[30,4,2,5,[0,1,0,0,0]],[60,30,2,5,[1,1,0,4,0]],[90,40,2,5,[1,2,0,2,0]]].map(S.row) }, D);
+is("symptoms: each scored on its own", sx.d.sym.diar.rise === 4 && sx.d.sym.diar.at === 60 && sx.d.sym.pain.rise === 1 && sx.d.sym.naus.rise === 0, true);
+is("symptoms: gas rise recorded at the symptom peak", Math.round(sx.d.sym.diar.dH2), 27);
+is("symptoms: provoked names the symptom", /Provoked: diarrhoea/.test(sx.symptomText) && !/pain/.test(sx.symptomText), true);
+is("symptoms: a symptom with no baseline is not recorded", S.evaluate({ substrate: "Lactose", dose: 25, analyser: "bench", correct: true, prep: {}, pre: {}, rows: [[0,3,2,5,[null,0]],[30,30,2,5,[5,0]]].map(S.row) }, D).d.sym.bloat, null);
+is("symptoms: score over 10 refused", S.evaluate({ substrate: "Lactose", dose: 25, analyser: "bench", correct: true, prep: {}, pre: {}, rows: [[0,3,2,5,[0,0,0,0,11]],[30,30,2,5]].map(S.row) }, D).ready, false);
+is("sorbitol: flagged as having no guideline cut-off", S.evaluate({ substrate: "Sorbitol", dose: 10, analyser: "bench", correct: true, prep: {}, pre: {}, rows: [[0,3,2,5],[30,30,2,5]].map(S.row) }, D).flags.some((f) => f.name === "Guideline cut-off" && f.level === "info"), true);
+/* ---- The six examples ---- */
 S.EXAMPLES.forEach(function (x) {
   const prep = {}; S.PREP.forEach((p) => (prep[p.id] = true)); const pre = {}; S.PRETEST.forEach((p) => (pre[p.id] = (x.pre || []).indexOf(p.id) > -1));
-  const i = { substrate: x.substrate, dose: x.dose, analyser: x.analyser, correct: true, prep, pre, pa: x.pre ? S.preTest(pre, false) : null, ownPct: x.ownPct || null, rows: x.rows.map((r) => ({ t: r[0], h2: r[1], ch4: r[2], co2: r[3], sym: r[4] })) };
+  const i = { substrate: x.substrate, dose: x.dose, analyser: x.analyser, correct: true, prep, pre, pa: x.pre ? S.preTest(pre, false) : null, ownPct: x.ownPct || null, rows: x.rows.map(S.row) };
   const r = S.evaluate(i, D);
-  is("example " + x.id, r.pattern, { lactulose: "Hydrogen-predominant SIBO pattern (NAC)", glucose: "Hydrogen-predominant SIBO pattern (NAC)", lactose: "Carbohydrate malabsorption pattern (exclude SIBO first)", fructose: "No carbohydrate malabsorption by this criterion" }[x.id]);
+  is("example " + x.id, r.pattern, { lactulose: "Hydrogen-predominant SIBO pattern (NAC)", glucose: "Hydrogen-predominant SIBO pattern (NAC)", lactose: "Carbohydrate malabsorption pattern (exclude SIBO first)", fructose: "No carbohydrate malabsorption by this criterion" , sorbitol: "Carbohydrate malabsorption pattern (exclude SIBO first)", inulin: "Carbohydrate malabsorption pattern (exclude SIBO first)"}[x.id]);
   is("example " + x.id + " has no quality flags", r.flags.filter((f) => f.level === "flag" && f.name !== "Criteria disagree").length, 0);
 });
 
